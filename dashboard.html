@@ -1,1 +1,66 @@
-<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard — FundedNest</title><link rel="stylesheet" href="style.css"></head><body><header class="topbar"><div class="logo">🪺 <b>FUNDEDNEST</b></div><a href="index.html" style="color:#fff">← Home</a></header><section><p class="label">TRADER DASHBOARD</p><h2>Welcome back 👋</h2><div class="detail-card"><div class="d-row"><div><span>BALANCE</span><b>$52,184</b></div><div><span>TODAY</span><b class="green">+$2,184</b></div></div><div class="d-grid"><div><span>DAILY LOSS LEFT</span><b>$1,380 / 3%</b></div><div><span>PROFIT TARGET</span><b>72%</b></div></div><button class="lime big full" onclick="alert('Demo: Payout request sent!')">Request Payout →</button></div><div class="card"><h3>📈 Open Trade — XAUUSD</h3><p>Buy 0.50 Lot @ 2654.20 • Floating +$312</p></div></section></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Dashboard — FundedNest</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <button type="button" class="logo logo-btn" onclick="FundedNestAuth.openProfile()" aria-label="Open profile">🪺 <b>FUNDEDNEST</b></button>
+    <div class="top-right" style="display:flex;align-items:center;gap:10px">
+      <a href="index.html" style="color:#fff;text-decoration:none;font-weight:600;font-size:14px">← Home</a>
+      <button type="button" class="icon-btn" onclick="logoutFromDashboard()" style="font-size:13px;font-weight:700">Logout</button>
+    </div>
+  </header>
+
+  <section>
+    <p class="label">TRADER DASHBOARD</p>
+    <h2 id="dashGreeting">Welcome back 👋</h2>
+    <p id="dashSubtitle" class="muted" style="margin-bottom:16px"></p>
+
+    <div class="detail-card">
+      <div class="d-row">
+        <div><span>BALANCE</span><b id="dashBalance">$52,184</b></div>
+        <div><span>TODAY</span><b class="green">+$2,184</b></div>
+      </div>
+      <div class="d-grid">
+        <div><span>DAILY LOSS LEFT</span><b>$1,380 / 3%</b></div>
+        <div><span>PROFIT TARGET</span><b>72%</b></div>
+      </div>
+      <button type="button" class="lime big full" onclick="alert('Demo: Payout request sent!')">Request Payout →</button>
+    </div>
+
+    <div class="card">
+      <h3>📈 Open Trade — XAUUSD</h3>
+      <p>Buy 0.50 Lot @ 2654.20 • Floating +$312</p>
+    </div>
+  </section>
+
+  <script src="auth.js"></script>
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('fn-theme') === 'light') {
+          document.body.classList.add('light');
+        }
+      } catch (e) {}
+
+      const user = FundedNestAuth.requireAuth('index.html');
+      if (!user) return;
+
+      document.getElementById('dashGreeting').textContent = 'Welcome back, ' + user.name + ' 👋';
+      const plan = FundedNestAuth.getSelectedPlan();
+      document.getElementById('dashSubtitle').textContent = plan
+        ? user.email + ' • ' + plan.prog + ' ($' + Number(plan.amt).toLocaleString() + ')'
+        : user.email;
+    })();
+
+    function logoutFromDashboard() {
+      FundedNestAuth.logout();
+      window.location.replace('index.html');
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,273 @@
+/**
+ * Local authentication layer for FundedNest (localStorage-backed with in-memory fallback).
+ * Designed as a clean interface so Firebase/Cloudflare auth can replace it later without changing UI code.
+ */
+(function (global) {
+  const USERS_KEY = 'fn-users';
+  const SESSION_KEY = 'fn-session';
+  const PLAN_KEY = 'fn-selected-plan';
+  const memoryStore = {};
+
+  function readStorage(key, fallback) {
+    try {
+      const raw = global.localStorage.getItem(key);
+      if (raw === null) return key in memoryStore ? memoryStore[key] : fallback;
+      return JSON.parse(raw);
+    } catch (e) {
+      return key in memoryStore ? memoryStore[key] : fallback;
+    }
+  }
+
+  function writeStorage(key, value) {
+    memoryStore[key] = value;
+    try {
+      global.localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) {
+      // Fallback to in-memory store when localStorage is blocked (e.g. restricted WebView).
+    }
+  }
+
+  function readRaw(key) {
+    try {
+      const val = global.localStorage.getItem(key);
+      return val !== null ? val : (memoryStore[key] || null);
+    } catch (e) {
+      return memoryStore[key] || null;
+    }
+  }
+
+  function writeRaw(key, value) {
+    memoryStore[key] = value;
+    try {
+      global.localStorage.setItem(key, value);
+    } catch (e) {
+      // Fallback to in-memory store.
+    }
+  }
+
+  function removeRaw(key) {
+    delete memoryStore[key];
+    try {
+      global.localStorage.removeItem(key);
+    } catch (e) {
+      // Ignore storage errors on cleanup.
+    }
+  }
+
+  function normalizeEmail(email) {
+    return String(email || '').trim().toLowerCase();
+  }
+
+  function isValidEmail(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  }
+
+  function getUsers() {
+    const data = readStorage(USERS_KEY, {});
+    return data && typeof data === 'object' ? data : {};
+  }
+
+  function getCurrentUser() {
+    const email = normalizeEmail(readRaw(SESSION_KEY));
+    if (!email) return null;
+    const users = getUsers();
+    const record = users[email];
+    if (!record) {
+      removeRaw(SESSION_KEY);
+      return null;
+    }
+    return {
+      email: email,
+      name: record.name || email.split('@')[0],
+      created: record.created || null
+    };
+  }
+
+  function register({ name, email, pass }) {
+    const cleanName = String(name || '').trim();
+    const cleanEmail = normalizeEmail(email);
+    const password = String(pass || '');
+
+    if (!cleanName) return { ok: false, error: 'Apna naam daalo.' };
+    if (!isValidEmail(cleanEmail)) return { ok: false, error: 'Sahi email address daalo.' };
+    if (password.length < 6) return { ok: false, error: 'Password kam se kam 6 characters ka hona chahiye.' };
+
+    const users = getUsers();
+    if (users[cleanEmail]) {
+      return { ok: false, error: 'Ye email pehle se registered hai. Login karo.' };
+    }
+
+    users[cleanEmail] = {
+      name: cleanName,
+      pass: password,
+      created: Date.now()
+    };
+    writeStorage(USERS_KEY, users);
+    writeRaw(SESSION_KEY, cleanEmail);
+
+    return {
+      ok: true,
+      user: { email: cleanEmail, name: cleanName, created: users[cleanEmail].created }
+    };
+  }
+
+  function login({ email, pass }) {
+    const cleanEmail = normalizeEmail(email);
+    const password = String(pass || '');
+
+    if (!isValidEmail(cleanEmail)) return { ok: false, error: 'Sahi email address daalo.' };
+    if (password.length < 6) return { ok: false, error: 'Password kam se kam 6 characters ka hona chahiye.' };
+
+    const users = getUsers();
+    const record = users[cleanEmail];
+    if (!record) {
+      return { ok: false, error: 'Account nahi mila. Pehle Sign Up karo.' };
+    }
+    if (record.pass !== password) {
+      return { ok: false, error: 'Galat password hai.' };
+    }
+
+    writeRaw(SESSION_KEY, cleanEmail);
+    return {
+      ok: true,
+      user: { email: cleanEmail, name: record.name || cleanEmail.split('@')[0], created: record.created || null }
+    };
+  }
+
+  function logout() {
+    removeRaw(SESSION_KEY);
+  }
+
+  function requireAuth(redirectUrl = 'index.html') {
+    const user = getCurrentUser();
+    if (!user) {
+      global.location.replace(redirectUrl);
+      return null;
+    }
+    return user;
+  }
+
+  function setSelectedPlan(prog, amt) {
+    writeStorage(PLAN_KEY, { prog: prog, amt: Number(amt) || 5000 });
+  }
+
+  function getSelectedPlan() {
+    const plan = readStorage(PLAN_KEY, null);
+    return plan && plan.prog ? plan : null;
+  }
+
+  function formatMemberSince(timestamp) {
+    if (!timestamp) return 'Active Member';
+    try {
+      return new Date(timestamp).toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      });
+    } catch (e) {
+      return 'Active Member';
+    }
+  }
+
+  function ensureProfileModal() {
+    let modal = global.document.getElementById('profileModal');
+    if (modal) return modal;
+
+    modal = global.document.createElement('div');
+    modal.id = 'profileModal';
+    modal.className = 'modal';
+    modal.style.zIndex = '9999';
+    modal.innerHTML =
+      '<div class="modal-box">' +
+      '  <button type="button" class="close" id="profileCloseBtn">✕</button>' +
+      '  <div style="text-align:center;margin-bottom:16px">' +
+      '    <div style="font-size:36px">🪺</div>' +
+      '    <h3 id="profileName" style="margin:6px 0 4px"></h3>' +
+      '    <p id="profileEmail" class="small" style="color:#666"></p>' +
+      '  </div>' +
+      '  <div style="background:#f3f0ff;border-radius:16px;padding:14px;display:grid;gap:10px;margin-bottom:16px">' +
+      '    <div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:#666">Status</span><b style="color:#16a34a">Active Trader</b></div>' +
+      '    <div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:#666">Member Since</span><b id="profileSince"></b></div>' +
+      '    <div id="profilePlanRow" style="display:none;justify-content:space-between;font-size:13px"><span style="color:#666">Selected Plan</span><b id="profilePlan"></b></div>' +
+      '  </div>' +
+      '  <button type="button" id="profileDashBtn" style="width:100%;padding:14px;border:none;border-radius:12px;background:#ccff00;color:#000;font-weight:800;cursor:pointer;font-size:15px;margin-bottom:10px">Open Dashboard →</button>' +
+      '  <button type="button" id="profileLogoutBtn" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:12px;background:#fff;color:#dc2626;font-weight:700;cursor:pointer;font-size:14px">Logout</button>' +
+      '</div>';
+
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal) closeProfile();
+    });
+    modal.querySelector('#profileCloseBtn').addEventListener('click', closeProfile);
+    modal.querySelector('#profileDashBtn').addEventListener('click', function () {
+      closeProfile();
+      global.location.href = 'dashboard.html';
+    });
+    modal.querySelector('#profileLogoutBtn').addEventListener('click', function () {
+      logout();
+      closeProfile();
+      if (global.location.pathname.endsWith('dashboard.html')) {
+        global.location.replace('index.html');
+      } else if (typeof global.updateAuthUI === 'function') {
+        global.updateAuthUI();
+      }
+    });
+
+    global.document.body.appendChild(modal);
+    return modal;
+  }
+
+  function closeProfile() {
+    const modal = global.document.getElementById('profileModal');
+    if (modal) {
+      modal.classList.remove('show');
+      modal.style.display = 'none';
+    }
+  }
+
+  function openProfile(onUnauthenticated) {
+    const user = getCurrentUser();
+    if (!user) {
+      if (typeof onUnauthenticated === 'function') {
+        onUnauthenticated('login');
+      } else {
+        global.location.href = 'index.html';
+      }
+      return;
+    }
+
+    const modal = ensureProfileModal();
+    modal.querySelector('#profileName').textContent = user.name;
+    modal.querySelector('#profileEmail').textContent = user.email;
+    modal.querySelector('#profileSince').textContent = formatMemberSince(user.created);
+
+    const plan = getSelectedPlan();
+    const planRow = modal.querySelector('#profilePlanRow');
+    if (plan) {
+      planRow.style.display = 'flex';
+      modal.querySelector('#profilePlan').textContent = plan.prog + ' • $' + Number(plan.amt).toLocaleString();
+    } else {
+      planRow.style.display = 'none';
+    }
+
+    const onDashboard = global.location.pathname.endsWith('dashboard.html');
+    modal.querySelector('#profileDashBtn').style.display = onDashboard ? 'none' : 'block';
+
+    const menu = global.document.getElementById('menu');
+    if (menu) menu.classList.remove('open');
+
+    modal.classList.add('show');
+    modal.style.display = 'flex';
+  }
+
+  global.FundedNestAuth = {
+    getCurrentUser,
+    register,
+    login,
+    logout,
+    requireAuth,
+    setSelectedPlan,
+    getSelectedPlan,
+    openProfile,
+    closeProfile
+  };
+})(window);

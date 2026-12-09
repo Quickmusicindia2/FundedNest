@@ -3,8 +3,8 @@
 <title>FundedNest — Scale Up Your Trading | Up to $100K | 90% Reward Split</title>
 <link rel="stylesheet" href="style.css"></head>
 <body>
-<header class="topbar"><div class="logo">🪺 <b>FUNDEDNEST</b></div><div class="top-right"><button class="icon-btn" onclick="toggleTheme()" id="themeBtn"><span id="themeIcon">☀️</span></button><span id="userBadge" style="display:none;background:#ccff00;color:#000;padding:8px 12px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer" onclick="logoutUser()">👤 <span id="userEmail"></span> • Logout</span><button class="menu-btn" onclick="document.getElementById('menu').classList.toggle('open')">☰</button></div></header>
-<div id="menu" class="menu"><a href="#">Home</a><a href="#rules">Rules</a><a href="#faq">FAQ</a><button class="lime" onclick="showLogin()">Sign In →</button></div>
+<header class="topbar"><button type="button" class="logo logo-btn" onclick="FundedNestAuth.openProfile(showLogin)" aria-label="Open profile">🪺 <b>FUNDEDNEST</b></button><div class="top-right"><button class="icon-btn" onclick="toggleTheme()" id="themeBtn"><span id="themeIcon">☀️</span></button><span id="userBadge" style="display:none;background:#ccff00;color:#000;padding:8px 12px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer" onclick="goToDashboard()">👤 <span id="userEmail"></span> • Dashboard</span><button class="menu-btn" onclick="document.getElementById('menu').classList.toggle('open')">☰</button></div></header>
+<div id="menu" class="menu"><a href="#">Home</a><a href="#challenges">Challenges</a><a href="#faq">FAQ</a><button id="menuAuthBtn" class="lime" onclick="handleAuthAction()">Sign In →</button><button id="menuLogoutBtn" class="ghost" style="display:none;margin-top:10px" onclick="logoutUser()">Logout</button></div>
 
 <section class="hero">
 <div class="pill"><span class="dot"></span> LIVE NOW &nbsp; Battle Clash December • Live</div>
@@ -24,7 +24,7 @@
 <div class="sizes" id="sizes"></div>
 <div class="detail-card">
 <div class="d-row"><div><span>TRADING CAPITAL</span><b id="cap">$5,000</b></div><div><span>ENTRY FEE</span><b id="fee" class="lime-text">$69</b></div></div>
-<div class="d-grid" id="rulesBox"></div><button id="ctaBtn" class="lime big full" onclick="showLogin()">Get Funded Instantly</button></div></section>
+<div class="d-grid" id="rulesBox"></div><button id="ctaBtn" class="lime big full" onclick="handleAuthAction()">Get Funded Instantly</button></div></section>
 
 <section><p class="label">WHY FUNDEDNEST</p><h2>Built for Serious Traders</h2>
 <div class="card"><span class="ico">⚡</span><h3>Instant Rewards</h3><p>No waiting periods. Request your rewards and receive them directly to your wallet within hours.</p></div>
@@ -41,7 +41,7 @@
 <details><summary>04 &nbsp; Is there a time limit?</summary><p>No. Trading period is Unlimited.</p></details>
 <details><summary>05 &nbsp; What markets can I trade?</summary><p>Forex, Gold, Indices, Crypto and Oil.</p></details></section>
 
-<section class="cta"><h2>Ready to start your evaluation?</h2><p>Join thousands of traders already funded with up to $100K</p><button class="lime big" onclick="showLogin()">Start Your Evaluation</button></section>
+<section class="cta"><h2>Ready to start your evaluation?</h2><p>Join thousands of traders already funded with up to $100K</p><button class="lime big" onclick="handleAuthAction()">Start Your Evaluation</button></section>
 
 <footer><div class="logo">🪺 <b>FUNDEDNEST</b></div><p>Prove your skills and get Rewards</p><p>Support: support@fundednest.com</p>
 <div class="app"><button> Download on the App Store</button><button>▶ GET IT ON Google Play</button></div>
@@ -62,4 +62,4 @@
 <button id="authBtn" onclick="handleAuth()" style="width:100%;padding:14px;border:none;border-radius:12px;background:#ccff00;color:#000;font-weight:800;cursor:pointer;font-size:16px">Login →</button>
 <p class="small" style="text-align:center;margin-top:12px;color:#888">Demo Auth — data sirf is browser me save hota hai (localStorage)</p>
 </div></div>
-<script src="script.js"></script></body></html>
+<script src="auth.js"></script><script src="script.js"></script></body></html>

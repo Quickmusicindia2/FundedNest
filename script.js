@@ -29,12 +29,11 @@ function render(){
   document.getElementById('cap').innerText='$'+amt.toLocaleString();
   document.getElementById('fee').innerText='$'+d.fee;
   document.getElementById('rulesBox').innerHTML=d.rows.map(r=>`<div><span>${r[0]}</span><b class="${r[1]==='Unlimited'||r[1]==='90%'?'green':''}">${r[1]}</b></div>`).join('');
-  document.getElementById('ctaBtn').innerText = prog==='Instant' ? 'Get Funded Instantly' : 'Start Evaluation';
+  let user=window.FundedNestAuth && FundedNestAuth.getCurrentUser();
+  document.getElementById('ctaBtn').innerText = user ? 'Go to Dashboard →' : (prog==='Instant' ? 'Get Funded Instantly' : 'Start Evaluation');
 }
 function setProg(el){prog=el.dataset.p;document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));el.classList.add('active');render();}
 function setAmt(v){amt=v;render();}
-function showLogin(){document.getElementById('loginModal').classList.add('show')}
-function hideLogin(){document.getElementById('loginModal').classList.remove('show')}
 render();
 
 function toggleTheme(){
@@ -44,74 +43,137 @@ function toggleTheme(){
 }
 (function(){try{if(localStorage.getItem('fn-theme')==='light'){document.body.classList.add('light');let el=document.getElementById('themeIcon');if(el)el.innerText='🌙';}}catch(e){}})();
 
-// V5: default DARK - do not auto-enable light
-
-// ===== EMAIL AUTH (No Google) - V9 =====
+// ===== LOCAL AUTH UI (delegates to FundedNestAuth in auth.js) =====
 let authMode='login';
-function switchAuth(mode){
-  authMode=mode;
-  document.getElementById('signupNameWrap').style.display = mode==='signup'?'block':'none';
-  document.getElementById('authTitle').innerText = mode==='signup' ? 'Create your account' : 'Welcome to FundedNest';
-  document.getElementById('authBtn').innerText = mode==='signup' ? 'Sign Up →' : 'Login →';
-  document.getElementById('tabLogin').style.background = mode==='login' ? '#7c3aed' : 'transparent';
-  document.getElementById('tabLogin').style.color = mode==='login' ? '#fff' : '#111';
-  document.getElementById('tabSignup').style.background = mode==='signup' ? '#7c3aed' : 'transparent';
-  document.getElementById('tabSignup').style.color = mode==='signup' ? '#fff' : '#111';
-  document.getElementById('authMsg').innerText='';
-}
-function getUsers(){try{return JSON.parse(localStorage.getItem('fn-users')||'{}')}catch(e){return {}}}
-function saveUsers(u){localStorage.setItem('fn-users',JSON.stringify(u))}
-function handleAuth(){
-  let email=document.getElementById('authEmail').value.trim().toLowerCase();
-  let pass=document.getElementById('authPass').value;
-  let name=document.getElementById('authName') ? document.getElementById('authName').value.trim() : '';
-  let msg=document.getElementById('authMsg');
-  if(!email || !email.includes('@')){msg.innerText='Sahi email daalo';return;}
-  if(!pass || pass.length<6){msg.innerText='Password kam se kam 6 character ka hona chahiye';return;}
-  let users=getUsers();
-  if(authMode==='signup'){
-    if(!name){msg.innerText='Apna naam daalo';return;}
-    if(users[email]){msg.innerText='Ye email pehle se registered hai. Login karo.';return;}
-    users[email]={name:name,pass:pass,created:Date.now()};
-    saveUsers(users);
-    localStorage.setItem('fn-session',email);
-    msg.style.color='#16a34a'; msg.innerText='Account ban gaya! Login ho gaya ✅';
-    setTimeout(()=>{hideLogin();updateAuthUI();},800);
-  } else {
-    if(!users[email]){msg.innerText='Account nahi mila. Pehle Sign Up karo.';return;}
-    if(users[email].pass!==pass){msg.innerText='Galat password hai.';return;}
-    localStorage.setItem('fn-session',email);
-    msg.style.color='#16a34a'; msg.innerText='Login successful ✅';
-    setTimeout(()=>{hideLogin();updateAuthUI();},600);
-  }
-}
-function updateAuthUI(){
-  let email=localStorage.getItem('fn-session');
-  let badge=document.getElementById('userBadge');
-  if(email && badge){badge.style.display='inline-block';document.getElementById('userEmail').innerText=email.split('@')[0];}
-}
-function logoutUser(){
-  localStorage.removeItem('fn-session');
-  document.getElementById('userBadge').style.display='none';
-  alert('Logged out!');
-}
-updateAuthUI();
 
-// ===== V10 FIX: Sign In button fix =====
-function showLogin(){
-  // menu band karo pehle, warna modal uske peeche chhup jata hai
-  let m=document.getElementById('menu');
-  if(m) m.classList.remove('open');
-  let modal=document.getElementById('loginModal');
-  if(modal){
-    modal.classList.add('show');
-    modal.style.display='flex';
-    modal.style.zIndex='9999';
-  } else {
-    alert('Login modal nahi mila - index.html purani hai, nayi index.html upload karo');
-  }
+function setAuthMessage(text, isSuccess){
+  let msg=document.getElementById('authMsg');
+  if(!msg) return;
+  msg.style.color = isSuccess ? '#16a34a' : '#dc2626';
+  msg.innerText = text || '';
 }
+
+function switchAuth(mode){
+  authMode=mode==='signup'?'signup':'login';
+  document.getElementById('signupNameWrap').style.display = authMode==='signup'?'block':'none';
+  document.getElementById('authTitle').innerText = authMode==='signup' ? 'Create your account' : 'Welcome to FundedNest';
+  document.getElementById('authBtn').innerText = authMode==='signup' ? 'Sign Up →' : 'Login →';
+  document.getElementById('tabLogin').style.background = authMode==='login' ? '#7c3aed' : 'transparent';
+  document.getElementById('tabLogin').style.color = authMode==='login' ? '#fff' : '#111';
+  document.getElementById('tabSignup').style.background = authMode==='signup' ? '#7c3aed' : 'transparent';
+  document.getElementById('tabSignup').style.color = authMode==='signup' ? '#fff' : '#111';
+  setAuthMessage('', false);
+}
+
+function goToDashboard(){
+  if(window.FundedNestAuth) FundedNestAuth.setSelectedPlan(prog, amt);
+  window.location.href = 'dashboard.html';
+}
+
+function handleAuthAction(){
+  let menu=document.getElementById('menu');
+  if(menu) menu.classList.remove('open');
+  if(window.FundedNestAuth){
+    FundedNestAuth.setSelectedPlan(prog, amt);
+    if(FundedNestAuth.getCurrentUser()){
+      goToDashboard();
+      return;
+    }
+  }
+  showLogin('login');
+}
+
+function showLogin(mode){
+  let menu=document.getElementById('menu');
+  if(menu) menu.classList.remove('open');
+  let modal=document.getElementById('loginModal');
+  if(!modal) return;
+  let btn=document.getElementById('authBtn');
+  if(btn) btn.disabled=false;
+  let passEl=document.getElementById('authPass');
+  if(passEl) passEl.value='';
+  switchAuth(mode || 'login');
+  modal.classList.add('show');
+  modal.style.display='flex';
+  modal.style.zIndex='9999';
+}
+
 function hideLogin(){
   let modal=document.getElementById('loginModal');
-  if(modal){modal.classList.remove('show'); modal.style.display='none';}
+  if(modal){
+    modal.classList.remove('show');
+    modal.style.display='none';
+  }
 }
+
+function handleAuth(){
+  let email=document.getElementById('authEmail').value;
+  let pass=document.getElementById('authPass').value;
+  let name=document.getElementById('authName') ? document.getElementById('authName').value : '';
+  let btn=document.getElementById('authBtn');
+
+  let res = authMode==='signup'
+    ? FundedNestAuth.register({ name: name, email: email, pass: pass })
+    : FundedNestAuth.login({ email: email, pass: pass });
+
+  if(!res.ok){
+    setAuthMessage(res.error, false);
+    return;
+  }
+
+  FundedNestAuth.setSelectedPlan(prog, amt);
+  if(btn) btn.disabled=true;
+  setAuthMessage(
+    authMode==='signup' ? 'Account ban gaya! Dashboard khul raha hai ✅' : 'Login successful! Dashboard khul raha hai ✅',
+    true
+  );
+  updateAuthUI();
+  setTimeout(()=>{ window.location.href='dashboard.html'; }, 500);
+}
+
+function updateAuthUI(){
+  let user = window.FundedNestAuth ? FundedNestAuth.getCurrentUser() : null;
+  let badge=document.getElementById('userBadge');
+  let emailEl=document.getElementById('userEmail');
+  let menuAuthBtn=document.getElementById('menuAuthBtn');
+  let menuLogoutBtn=document.getElementById('menuLogoutBtn');
+
+  if(badge && emailEl){
+    if(user){
+      badge.style.display='inline-block';
+      emailEl.textContent=user.name;
+    } else {
+      badge.style.display='none';
+      emailEl.textContent='';
+    }
+  }
+  if(menuAuthBtn) menuAuthBtn.innerText = user ? 'Dashboard →' : 'Sign In →';
+  if(menuLogoutBtn) menuLogoutBtn.style.display = user ? 'block' : 'none';
+  render();
+}
+
+function logoutUser(){
+  if(window.FundedNestAuth) FundedNestAuth.logout();
+  let menu=document.getElementById('menu');
+  if(menu) menu.classList.remove('open');
+  updateAuthUI();
+}
+
+(function bindModalEvents(){
+  let modal=document.getElementById('loginModal');
+  if(modal){
+    modal.addEventListener('click', function(e){
+      if(e.target===modal) hideLogin();
+    });
+  }
+  ['authName','authEmail','authPass'].forEach(function(id){
+    let el=document.getElementById(id);
+    if(el){
+      el.addEventListener('keydown', function(e){
+        if(e.key==='Enter') handleAuth();
+      });
+    }
+  });
+})();
+
+updateAuthUI();
