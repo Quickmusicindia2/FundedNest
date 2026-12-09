@@ -209,7 +209,7 @@
       '<div class="modal-box">' +
       '  <button type="button" class="close" id="profileCloseBtn">✕</button>' +
       '  <div style="text-align:center;margin-bottom:16px">' +
-      '    <div style="font-size:36px">🪺</div>' +
+      '    <img src="logo.svg" alt="FundedNest" style="width:44px;height:44px;border-radius:12px;margin:0 auto 6px;display:block">' +
       '    <h3 id="profileName" style="margin:6px 0 4px"></h3>' +
       '    <p id="profileEmail" class="small" style="color:#666"></p>' +
       '  </div>' +

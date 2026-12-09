@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="fnBg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3b187a"/>
+      <stop offset="100%" stop-color="#0b0620"/>
+    </linearGradient>
+    <linearGradient id="fnLime" x1="14" y1="46" x2="52" y2="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22ff88"/>
+      <stop offset="100%" stop-color="#ccff00"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#fnBg)" stroke="#ccff00" stroke-opacity="0.45" stroke-width="2"/>
+  <!-- Rising candlesticks inside the nest -->
+  <line x1="20" y1="26" x2="20" y2="41" stroke="#a78bfa" stroke-width="2.2" stroke-linecap="round"/>
+  <rect x="17" y="30" width="6" height="8" rx="1.5" fill="#a78bfa"/>
+  <line x1="31" y1="20" x2="31" y2="39" stroke="#22ff88" stroke-width="2.2" stroke-linecap="round"/>
+  <rect x="28" y="24" width="6" height="11" rx="1.5" fill="#22ff88"/>
+  <line x1="42" y1="14" x2="42" y2="36" stroke="#ccff00" stroke-width="2.4" stroke-linecap="round"/>
+  <rect x="39" y="18" width="6" height="13" rx="1.5" fill="#ccff00"/>
+  <!-- Breakout upward trend arrow -->
+  <path d="M15 39L28 28L35 32L49 16" stroke="url(#fnLime)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M41 16H49V24" stroke="#ccff00" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Stylized Nest cradle arcs -->
+  <path d="M12 41C16 49 24 53 32 53C40 53 48 49 52 41" stroke="#ccff00" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M18 46C22 50 27 52 32 52C37 52 42 50 46 46" stroke="#7c3aed" stroke-width="2.4" stroke-linecap="round"/>
+</svg>
