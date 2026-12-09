@@ -156,11 +156,72 @@ function logoutUser(){
   updateAuthUI();
 }
 
+const INFO_CONTENT={
+  battle:{
+    emoji:'🏆',
+    title:'Battle Clash • December',
+    tag:'LIVE COMPETITION',
+    body:'Compete in FundedNest Battle Clash on simulated accounts across Forex, Gold, Indices, and Crypto. Top-ranked traders win funded evaluation accounts and cash prizes with zero entry hassle.',
+    btnText:'Join Battle Clash →',
+    action:function(){closeInfoModal();handleAuthAction();}
+  },
+  terms:{
+    emoji:'📄',
+    title:'Terms & Conditions',
+    tag:'PLATFORM AGREEMENT',
+    body:'FundedNest provides simulated trading evaluations using virtual capital. Traders must be 18+, follow all program risk parameters (daily loss, max total loss, and prohibited strategies), and maintain accurate account details.',
+    btnText:'View Trading Rules →',
+    action:function(){window.location.href='rules.html';}
+  },
+  privacy:{
+    emoji:'🔒',
+    title:'Privacy Policy',
+    tag:'DATA & SECURITY',
+    body:'In this demo setup, your account name, birthday, email, and session preferences are stored locally in your browser (localStorage) and are never sold or shared with third parties.',
+    btnText:'Got It',
+    action:function(){closeInfoModal();}
+  },
+  affiliates:{
+    emoji:'🤝',
+    title:'Affiliates Program',
+    tag:'PARTNER WITH FNEST',
+    body:'Refer traders to FundedNest and earn commissions on qualified challenge registrations. For partner onboarding and custom referral links, reach out to support@fundednest.com.',
+    btnText:'Start Referring →',
+    action:function(){closeInfoModal();handleAuthAction();}
+  }
+};
+
+function openInfoModal(key){
+  let item=INFO_CONTENT[key];
+  let modal=document.getElementById('infoModal');
+  if(!item || !modal) return;
+  document.getElementById('infoEmoji').textContent=item.emoji;
+  document.getElementById('infoTitle').textContent=item.title;
+  document.getElementById('infoTag').textContent=item.tag;
+  document.getElementById('infoBody').textContent=item.body;
+  let btn=document.getElementById('infoActionBtn');
+  btn.textContent=item.btnText;
+  btn.onclick=item.action;
+  modal.classList.add('show');
+  modal.style.display='flex';
+}
+
+function closeInfoModal(){
+  let modal=document.getElementById('infoModal');
+  if(modal){modal.classList.remove('show');modal.style.display='none';}
+}
+
 (function bindModalEvents(){
   let modal=document.getElementById('loginModal');
   if(modal){
     modal.addEventListener('click', function(e){
       if(e.target===modal) hideLogin();
+    });
+  }
+  let infoModal=document.getElementById('infoModal');
+  if(infoModal){
+    infoModal.addEventListener('click', function(e){
+      if(e.target===infoModal) closeInfoModal();
     });
   }
   let dobEl=document.getElementById('authDob');

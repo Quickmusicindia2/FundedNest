@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Trading Rules — FundedNest</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg?v=4">
+  <link rel="stylesheet" href="style.css?v=4">
+</head>
+<body>
+  <header class="topbar">
+    <button type="button" class="logo logo-btn" onclick="FundedNestAuth.openProfile(function(){window.location.href='index.html';})" aria-label="Open profile"><img src="logo.svg?v=4" alt="" class="logo-mark"><span>F<span class="lime-text">NEST</span></span></button>
+    <div class="top-right">
+      <button type="button" class="icon-btn" onclick="toggleRulesTheme()" id="themeBtn" aria-label="Toggle theme"><span id="themeIcon" style="display:inline-flex;width:20px;height:20px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></span></button>
+      <a href="index.html" class="menu-btn" aria-label="Home" title="Home" style="text-decoration:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path class="menu-accent" d="M9.5 21v-6.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V21"/></svg></a>
+    </div>
+  </header>
+
+  <section>
+    <p class="label">TRADING RULES</p>
+    <h2>Clear Rules.<br><span class="lime-text">Zero Surprises.</span></h2>
+    <p class="muted" style="line-height:1.6;margin-bottom:20px">Select a program below to inspect exact evaluation and funded trading rules for Instant Funding, One-Step, and Two-Step accounts.</p>
+
+    <div class="tabs">
+      <button type="button" class="tab active" data-r="Instant" onclick="setRulesProg(this)">Instant Funding</button>
+      <button type="button" class="tab" data-r="One-Step" onclick="setRulesProg(this)">One-Step</button>
+      <button type="button" class="tab" data-r="Two-Step" onclick="setRulesProg(this)">Two-Step</button>
+    </div>
+
+    <div class="detail-card">
+      <div class="d-row">
+        <div><span>PROGRAM MODEL</span><b id="ruleProgTitle">Instant Funding</b></div>
+        <div><span>REWARD SPLIT</span><b class="green" id="ruleSplit">90%</b></div>
+      </div>
+      <div class="d-grid" id="ruleMetrics"></div>
+      <p id="ruleSummary" style="color:#ddd6fe;line-height:1.6;font-size:14px"></p>
+    </div>
+  </section>
+
+  <section>
+    <p class="label">CORE GUIDELINES</p>
+    <h2>Program & Risk Rules</h2>
+
+    <div class="card">
+      <div class="num">01 <span>🛡️</span></div>
+      <h3>Daily &amp; Maximum Total Loss</h3>
+      <p>Daily loss is tracked against your daily starting balance/equity (including unrealized PnL) and resets daily at 2:00 AM UTC. Maximum total loss is monitored continuously on account equity — breaching either limit terminates the account.</p>
+    </div>
+
+    <div class="card">
+      <div class="num">02 <span>📅</span></div>
+      <h3>Minimum Trading Days &amp; Consistency</h3>
+      <p>Traders must complete at least 3 active trading days before advancing or requesting a payout. Instant Funding carries no consistency restriction (N/A), while One-Step and Two-Step evaluations focus purely on hitting profit targets within risk limits.</p>
+    </div>
+
+    <div class="card">
+      <div class="num">03 <span>📰</span></div>
+      <h3>News Trading Guidelines</h3>
+      <p>News trading is permitted during evaluation phases. On live-simulated funded accounts, avoid opening or closing trades within 3 minutes before or after high-impact (red-folder) news releases unless the position was opened at least 5 hours prior.</p>
+    </div>
+
+    <div class="card">
+      <div class="num">04 <span>⚖️</span></div>
+      <h3>Prohibited Strategies &amp; Hedging</h3>
+      <p>Internal hedging (simultaneous Buy and Sell on the same pair inside one account) and cross-account hedging across multiple accounts are strictly prohibited. Latency arbitrage, tick scalping, and account sharing are not allowed.</p>
+    </div>
+
+    <div class="card">
+      <div class="num">05 <span>⚡</span></div>
+      <h3>Leverage, Stop-Loss &amp; Risk Control</h3>
+      <p>Trade with up to 1:100 leverage and unlimited trading periods across all programs. Always manage single-trade risk responsibly with clear stop-loss placement and avoid over-leveraging a single position.</p>
+    </div>
+
+    <details>
+      <summary>01 &nbsp; When does the Daily Loss Limit reset?</summary>
+      <p>Your daily loss limit resets once every 24 hours at 2:00 AM UTC based on your account balance/equity snapshot.</p>
+    </details>
+    <details>
+      <summary>02 &nbsp; Is there any time limit to pass One-Step or Two-Step?</summary>
+      <p>No. Both One-Step and Two-Step evaluations come with an Unlimited trading period — trade at your own pace.</p>
+    </details>
+    <details>
+      <summary>03 &nbsp; How fast are funded payouts processed?</summary>
+      <p>Once you meet minimum trading days and profit criteria, you can request payouts anytime and keep up to 90% of your trading rewards.</p>
+    </details>
+  </section>
+
+  <section class="cta">
+    <h2>Ready to trade under clear rules?</h2>
+    <p>Pick Instant Funding, One-Step, or Two-Step and start your journey today.</p>
+    <a href="index.html#challenges" class="lime big" style="display:inline-block;text-decoration:none;text-align:center">Choose Your Challenge →</a>
+  </section>
+
+  <script src="auth.js?v=4"></script>
+  <script>
+    const RULES_DATA = {
+      "Instant": {
+        title: "Instant Funding",
+        split: "90%",
+        summary: "Skip the evaluation phase completely and start trading simulated funded capital from day one with no consistency restrictions and unlimited trading time.",
+        metrics: [
+          ["PROFIT TARGET", "None"],
+          ["MAX DAILY LOSS", "3%"],
+          ["MAX TOTAL LOSS", "15%"],
+          ["MIN TRADING DAYS", "3 Days"],
+          ["CONSISTENCY RULE", "N/A"],
+          ["TRADING PERIOD", "Unlimited"],
+          ["MAX LEVERAGE", "1:100"],
+          ["NEWS (FUNDED)", "3m Buffer"]
+        ]
+      },
+      "One-Step": {
+        title: "One-Step Evaluation",
+        split: "90%",
+        summary: "Pass a single evaluation phase by reaching a 10% profit target while respecting the 3% daily loss and 15% total loss limits, with no time deadline.",
+        metrics: [
+          ["PROFIT TARGET", "10%"],
+          ["MAX DAILY LOSS", "3%"],
+          ["MAX TOTAL LOSS", "15%"],
+          ["MIN TRADING DAYS", "3 Days"],
+          ["CONSISTENCY RULE", "None"],
+          ["TRADING PERIOD", "Unlimited"],
+          ["MAX LEVERAGE", "1:100"],
+          ["NEWS (EVAL)", "Allowed"]
+        ]
+      },
+      "Two-Step": {
+        title: "Two-Step Evaluation",
+        split: "90%",
+        summary: "Progress through Phase 1 (8% target) and Phase 2 (5% target) with a wider 5% daily loss allowance and unlimited time to qualify for funded payouts.",
+        metrics: [
+          ["PHASE 1 TARGET", "8%"],
+          ["PHASE 2 TARGET", "5%"],
+          ["MAX DAILY LOSS", "5%"],
+          ["MAX TOTAL LOSS", "15%"],
+          ["MIN TRADING DAYS", "3 Days / Phase"],
+          ["CONSISTENCY RULE", "None"],
+          ["TRADING PERIOD", "Unlimited"],
+          ["MAX LEVERAGE", "1:100"]
+        ]
+      }
+    };
+
+    const SUN_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+    const MOON_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>';
+
+    function renderRulesThemeIcon(isLight) {
+      const ic = document.getElementById('themeIcon');
+      if (ic) ic.innerHTML = isLight ? MOON_SVG : SUN_SVG;
+    }
+
+    function toggleRulesTheme() {
+      const isLight = document.body.classList.toggle('light');
+      renderRulesThemeIcon(isLight);
+      try { localStorage.setItem('fn-theme', isLight ? 'light' : 'dark'); } catch (e) {}
+    }
+
+    function renderRulesProgram(progKey) {
+      const d = RULES_DATA[progKey] || RULES_DATA["Instant"];
+      document.getElementById('ruleProgTitle').textContent = d.title;
+      document.getElementById('ruleSplit').textContent = d.split;
+      document.getElementById('ruleSummary').textContent = d.summary;
+      document.getElementById('ruleMetrics').innerHTML = d.metrics
+        .map(function (r) {
+          const highlight = r[1] === 'Unlimited' || r[1] === 'Allowed' || r[1] === '90%' ? ' class="green"' : '';
+          return '<div><span>' + r[0] + '</span><b' + highlight + '>' + r[1] + '</b></div>';
+        })
+        .join('');
+    }
+
+    function setRulesProg(el) {
+      document.querySelectorAll('.tab').forEach(function (b) { b.classList.remove('active'); });
+      el.classList.add('active');
+      renderRulesProgram(el.dataset.r);
+    }
+
+    (function () {
+      try {
+        const isLight = localStorage.getItem('fn-theme') === 'light';
+        if (isLight) document.body.classList.add('light');
+        renderRulesThemeIcon(isLight);
+      } catch (e) {}
+      renderRulesProgram('Instant');
+    })();
+  </script>
+</body>
+</html>
