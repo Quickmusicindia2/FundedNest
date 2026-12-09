@@ -314,7 +314,7 @@
       '  </div>' +
       '  <div id="financeRows" style="background:#f5f3ff;border-radius:16px;padding:14px;display:grid;gap:10px;margin-bottom:14px;font-size:13px"></div>' +
       '  <p id="financeDesc" class="small" style="color:#4b5563;line-height:1.55;margin-bottom:16px"></p>' +
-      '  <button type="button" id="financeCtaBtn" style="width:100%;padding:14px;border:none;border-radius:12px;background:#ccff00;color:#000;font-weight:800;cursor:pointer;font-size:15px"></button>' +
+      '  <div id="financeActions"></div>' +
       '</div>';
 
     modal.addEventListener('click', function (e) {
@@ -360,9 +360,35 @@
 
     modal.querySelector('#financeDesc').textContent = opts.desc;
 
-    const cta = modal.querySelector('#financeCtaBtn');
-    cta.textContent = opts.ctaText;
-    cta.onclick = opts.onCta;
+    const actionsEl = modal.querySelector('#financeActions');
+    actionsEl.innerHTML = '';
+    actionsEl.style.cssText = opts.twoCol
+      ? 'display:grid;grid-template-columns:1fr 1fr;gap:10px'
+      : 'display:grid;gap:10px';
+
+    opts.actions.forEach(function (act) {
+      const el = global.document.createElement(act.href ? 'a' : 'button');
+      if (act.href) {
+        el.href = act.href;
+        if (act.external) {
+          el.target = '_blank';
+          el.rel = 'noopener noreferrer';
+        }
+      } else {
+        el.type = 'button';
+        el.onclick = act.onClick;
+      }
+      el.style.cssText =
+        'display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px 12px;border:none;border-radius:12px;font:inherit;font-size:15px;font-weight:800;text-decoration:none;cursor:pointer;background:' +
+        (act.bg || '#ccff00') +
+        ';color:' +
+        (act.color || '#000');
+      if (act.svg) el.innerHTML = act.svg;
+      const span = global.document.createElement('span');
+      span.textContent = act.label;
+      el.appendChild(span);
+      actionsEl.appendChild(el);
+    });
 
     modal.classList.add('show');
     modal.style.display = 'flex';
@@ -402,30 +428,58 @@
       desc: isWithdrawal
         ? 'Withdrawal request bhejne ke liye pehle active funded account hona zaroori hai. Evaluation pass karne ya Instant Funding start karne ke baad aap yahan se withdrawal kar sakte hain.'
         : 'FundedNest par qualifying trading days aur profit target complete karne ke baad aap 90% reward split ke saath payout claim kar sakte hain.',
-      ctaText: 'Start Evaluation →',
-      onCta: function () {
-        closeFinanceModal();
-        global.location.href = 'programs.html';
-      }
+      actions: [
+        {
+          label: 'Start Evaluation →',
+          onClick: function () {
+            closeFinanceModal();
+            global.location.href = 'programs.html';
+          }
+        }
+      ]
     });
   }
 
   function openContactModal() {
+    const emailSvg =
+      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<rect x="2" y="4" width="20" height="16" rx="3"/>' +
+      '<path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>' +
+      '</svg>';
+    const telegramSvg =
+      '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
+      '<path d="M21.9 4.6c.3-1.2-.8-2.2-1.9-1.7L2.6 9.8c-1.2.5-1.1 2.2.1 2.6l4.4 1.4 1.7 5.3c.3 1 1.6 1.3 2.3.5l2.5-2.6 4.7 3.5c.9.7 2.2.2 2.5-.9l1.1-15zM9.2 13.4l8.8-5.5c.2-.1.4.1.2.3l-7.2 6.6-.3 3.1-1.5-4.5z"/>' +
+      '</svg>';
+
     renderSheet({
       emoji: '🎧',
       title: 'Contact Us',
       tag: '24/7 TRADER SUPPORT',
       rows: [
         ['Support Email', 'support@fundednest.com'],
+        ['Telegram', '@fundednest'],
         ['Availability', '24/7 Support'],
-        ['Channels', 'Email & Telegram'],
         ['Response Time', 'Under 2 Hours']
       ],
-      desc: 'Kisi bhi account, challenge, ya payout sawal ke liye humein support@fundednest.com par email karein — hamari team 24/7 madad ke liye available hai.',
-      ctaText: 'Email Support →',
-      onCta: function () {
-        global.location.href = 'mailto:support@fundednest.com?subject=FundedNest%20Support';
-      }
+      desc: 'Neeche Email ya Telegram button par touch karke aap direct hamari 24/7 support team se jud sakte hain.',
+      twoCol: true,
+      actions: [
+        {
+          label: 'Email',
+          svg: emailSvg,
+          href: 'mailto:support@fundednest.com?subject=FundedNest%20Support',
+          bg: '#ccff00',
+          color: '#000'
+        },
+        {
+          label: 'Telegram',
+          svg: telegramSvg,
+          href: 'https://t.me/fundednest',
+          external: true,
+          bg: '#229ED9',
+          color: '#fff'
+        }
+      ]
     });
   }
 
