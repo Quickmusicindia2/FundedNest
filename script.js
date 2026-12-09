@@ -167,6 +167,19 @@ function logoutUser(){
       });
     }
   });
+  let menu=document.getElementById('menu');
+  if(menu){
+    menu.querySelectorAll('a').forEach(function(link){
+      link.addEventListener('click', function(){
+        menu.classList.remove('open');
+      });
+    });
+    document.addEventListener('click', function(e){
+      if(menu.classList.contains('open') && !menu.contains(e.target) && !e.target.closest('.menu-btn')){
+        menu.classList.remove('open');
+      }
+    });
+  }
 })();
 
 updateAuthUI();
