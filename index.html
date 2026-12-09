@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FundedRoom Clone — Prop Trading | Up to $100K | 80% Profit Split</title>
+<link rel="stylesheet" href="style.css"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet"></head>
+<body>
+<header class="nav"><div class="logo">💎 FUNDED<span>ROOM</span> <small>CLONE • DEMO TEMPLATE</small></div>
+<nav><a href="#programs">Programs</a><a href="#pricing">Pricing</a><a href="#rules">Rules</a><a href="#payouts">Payouts</a><a href="dashboard.html" class="btn">Dashboard</a></nav></header>
+<section class="hero"><div><span class="badge">🔥 Weekly Payouts • No Hidden Rules</span>
+<h1>Trade With <span class="grad">Up To $100K</span><br>Keep 80% Profit</h1>
+<p>Pass the challenge, get funded. Instant funding, 1-Step & 2-Step programs. $5K to $100K accounts for Forex, Crypto, Indices & Gold.</p>
+<div class="cta"><a href="#pricing" class="btn big">Get Funded →</a><a href="dashboard.html" class="btn ghost">View Demo Dashboard</a></div>
+<div class="stats"><div><b>$2.4M+</b><span>Payouts Paid</span></div><div><b>12,400+</b><span>Traders</span></div><div><b>80%</b><span>Profit Split</span></div><div><b>5 Min</b><span>Avg Payout</span></div></div></div>
+<div class="card hero-card"><div class="card-top"><span>Live Account</span><span class="live">● LIVE</span></div><h2>$47,892.40</h2><p class="green">+$2,184.20 today (+4.56%)</p><div class="bar"><i style="width:72%"></i></div><div class="row"><span>Profit Target $5,000</span><span>72%</span></div><div class="grid2"><div>Daily Loss<br><b>-1.2% / 3%</b></div><div>Max Loss<br><b>-2.8% / 6%</b></div></div><button onclick="location.href='dashboard.html'">Open Trading Dashboard</button></div></section>
+
+<section id="programs"><h2>Choose Your Path</h2><div class="grid3">
+<div class="pcard"><h3>⚡ Instant Funding</h3><p>No challenge. Start today.</p><ul><li>Instant access</li><li>3% Daily Loss • 6% Max Loss</li><li>Weekly Payouts</li></ul><b>From $69</b><a href="#pricing" class="btn">Buy Instant →</a></div>
+<div class="pcard hot"><span class="hot-tag">MOST POPULAR</span><h3>🎯 One-Step</h3><p>One phase, one target.</p><ul><li>8% Profit Target</li><li>No Time Limit</li><li>Refundable Fee</li></ul><b>From $49</b><a href="#pricing" class="btn">Buy One-Step →</a></div>
+<div class="pcard"><h3>🏆 Two-Step</h3><p>Classic & cheapest.</p><ul><li>Phase 1: 8% • Phase 2: 5%</li><li>Lowest Price</li><li>80% Split</li></ul><b>From $39</b><a href="#pricing" class="btn">Buy Two-Step →</a></div></div></section>
+
+<section id="pricing"><h2>Pricing — Two-Step Challenge</h2><p class="sub">Select account size, see price instantly. Demo pricing only.</p>
+<div class="calc"><label>Account Size</label><select id="size"><option value="5000"> $5,000 — $39</option><option value="10000"> $10,000 — $79</option><option value="25000"> $25,000 — $149</option><option value="50000" selected> $50,000 — $299</option><option value="100000"> $100,000 — $569</option></select>
+<label>Program</label><div class="tabs"><button class="active" onclick="setProg(this,'Two-Step')">Two-Step</button><button onclick="setProg(this,'One-Step')">One-Step</button><button onclick="setProg(this,'Instant')">Instant</button></div>
+<div class="price-box"><span id="progName">Two-Step • $50,000</span><h3 id="price">$299</h3><button class="btn big" onclick="alert('Demo checkout — connect Stripe / Razorpay here')">Checkout Now →</button></div></div>
+<div class="grid4"><div><b>Profit Target</b><p>8% / 5%</p></div><div><b>Daily Loss</b><p>3%</p></div><div><b>Max Loss</b><p>6%</p></div><div><b>Profit Split</b><p>80%</p></div></div></section>
+
+<section id="rules"><h2>Trading Rules — Simple & Transparent</h2><table><tr><th>Rule</th><th>Two-Step</th><th>One-Step</th><th>Instant</th></tr>
+<tr><td>Daily Loss</td><td>3%</td><td>3%</td><td>3%</td></tr><tr><td>Max Loss</td><td>6%</td><td>6%</td><td>6%</td></tr><tr><td>Min Trading Days</td><td>3 Days</td><td>3 Days</td><td>5 Days</td></tr><tr><td>Consistency</td><td>Max 30% in one day</td><td>Max 30%</td><td>Max 30%</td></tr><tr><td>News Trading</td><td>✅ Allowed</td><td>✅ Allowed</td><td>✅ Allowed</td></tr><tr><td>Weekend Hold</td><td>✅ Allowed</td><td>✅ Allowed</td><td>✅ Allowed</td></tr></table></section>
+
+<section id="payouts"><h2>Recent Payouts</h2><div class="grid3" id="payoutList"></div></section>
+<footer><p>⚠️ Demo Template for learning / GitHub portfolio. Real prop firm ke liye apna brand, terms, payment & compliance add karo. Trading me risk hai.</p><p>Made for GitHub Pages • Open <b>index.html</b> or deploy via GitHub Pages</p></footer>
+<script src="script.js"></script></body></html>
