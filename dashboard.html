@@ -3,58 +3,146 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Dashboard — FundedNest</title>
-  <link rel="icon" type="image/svg+xml" href="logo.svg?v=7">
-  <link rel="stylesheet" href="style.css?v=7">
+  <title>Trading Dashboard — FundedNest</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg?v=12">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
   <header class="topbar">
-    <button type="button" class="logo logo-btn" onclick="FundedNestAuth.openProfile()" aria-label="Open profile"><img src="logo.svg?v=4" alt="" class="logo-mark"><span>F<span class="lime-text">NEST</span></span></button>
+    <button type="button" class="logo logo-btn" onclick="FundedNestAuth.openProfile()" aria-label="Open profile"><img src="logo.svg?v=12" alt="" class="logo-mark"><span>F<span class="lime-text">NEST</span></span></button>
     <div class="top-right">
-      <a href="index.html" class="menu-btn" aria-label="Home" title="Home" style="text-decoration:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path class="menu-accent" d="M9.5 21v-6.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V21"/></svg></a>
+      <button type="button" class="icon-btn" onclick="toggleDashTheme()" id="themeBtn" aria-label="Toggle theme"><span id="themeIcon" style="display:inline-flex;width:20px;height:20px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></span></button>
+      <button type="button" class="menu-btn" onclick="document.getElementById('menu').classList.toggle('open')" aria-label="Toggle menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6.5" x2="20" y2="6.5"/><line class="menu-accent" x1="4" y1="12" x2="15.5" y2="12"/><line x1="4" y1="17.5" x2="20" y2="17.5"/></svg></button>
     </div>
   </header>
 
-  <section>
-    <p class="label">TRADER DASHBOARD</p>
-    <h2 id="dashGreeting">Welcome back 👋</h2>
-    <p id="dashSubtitle" class="muted" style="margin-bottom:16px"></p>
+  <div id="menu" class="menu">
+    <a href="index.html">Home</a>
+    <a href="rules.html">Trading Rules</a>
+    <a href="programs.html">New Evaluation</a>
+    <button type="button" class="menu-item-btn" onclick="FundedNestAuth.openFinanceModal('withdrawal')">Withdrawal</button>
+    <button type="button" class="menu-item-btn" onclick="FundedNestAuth.openFinanceModal('payout')">Payout</button>
+    <button type="button" class="lime" onclick="FundedNestAuth.openProfile()">Profile →</button>
+    <button type="button" class="ghost" onclick="logoutFromDashboard()">Logout</button>
+  </div>
 
-    <div class="detail-card">
-      <div class="d-row">
-        <div><span>BALANCE</span><b id="dashBalance">$52,184</b></div>
-        <div><span>TODAY</span><b class="green">+$2,184</b></div>
-      </div>
-      <div class="d-grid">
-        <div><span>DAILY LOSS LEFT</span><b>$1,380 / 3%</b></div>
-        <div><span>PROFIT TARGET</span><b>72%</b></div>
-      </div>
-      <button type="button" class="lime big full" onclick="alert('Demo: Payout request sent!')">Request Payout →</button>
+  <section style="padding-top:20px">
+    <div class="tape-banner">
+      <div class="tape-year">2026</div>
+      <div class="tape-copy">Your 2026 on the tape is ready.</div>
+      <button type="button" class="tape-btn" onclick="openDashModal('year')">See my year</button>
     </div>
 
-    <div class="card">
-      <h3>📈 Open Trade — XAUUSD</h3>
-      <p>Buy 0.50 Lot @ 2654.20 • Floating +$312</p>
+    <div class="dash-toolbar">
+      <span id="dashGreeting" class="muted" style="font-size:13px;font-weight:600">Welcome back 👋</span>
+      <a href="programs.html" class="new-eval-link">New Evaluation &nbsp;+</a>
+    </div>
+
+    <div class="empty-account-card">
+      <div class="empty-dollar">$</div>
+      <h2>No Active Funded Trading Accounts</h2>
+      <p>Ready to prove your day trading skills? Start your first evaluation and begin your journey to becoming a funded trader with our best prop trading firm.</p>
+      <a href="programs.html" class="purple-btn"><span>+</span><span>START YOUR FIRST EVALUATION</span></a>
+      <p class="empty-help">Can't find your account after payment? <button type="button" onclick="openDashModal('help')">Click here</button></p>
     </div>
   </section>
 
-  <script src="auth.js?v=4"></script>
+  <div id="dashInfoModal" class="modal" style="z-index:9999">
+    <div class="modal-box">
+      <button type="button" class="close" onclick="closeDashModal()">✕</button>
+      <div style="text-align:center;margin-bottom:14px">
+        <div id="dashModalEmoji" style="font-size:32px"></div>
+        <h3 id="dashModalTitle" style="margin:6px 0 4px"></h3>
+        <p id="dashModalTag" class="small" style="color:#6d28d9;font-weight:700"></p>
+      </div>
+      <div id="dashModalBody" style="color:#4b5563;font-size:14px;line-height:1.6;margin-bottom:16px"></div>
+      <button type="button" id="dashModalBtn" style="width:100%;padding:14px;border:none;border-radius:12px;background:#ccff00;color:#000;font-weight:800;cursor:pointer;font-size:15px"></button>
+    </div>
+  </div>
+
+  <script src="auth.js?v=13"></script>
   <script>
+    const SUN_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+    const MOON_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>';
+    let activeUser = null;
+
+    function renderDashThemeIcon(isLight) {
+      const ic = document.getElementById('themeIcon');
+      if (ic) ic.innerHTML = isLight ? MOON_SVG : SUN_SVG;
+    }
+
+    function toggleDashTheme() {
+      const isLight = document.body.classList.toggle('light');
+      renderDashThemeIcon(isLight);
+      try { localStorage.setItem('fn-theme', isLight ? 'light' : 'dark'); } catch (e) {}
+    }
+
+    function logoutFromDashboard() {
+      FundedNestAuth.logout();
+      window.location.replace('index.html');
+    }
+
+    function openDashModal(type) {
+      const modal = document.getElementById('dashInfoModal');
+      const btn = document.getElementById('dashModalBtn');
+      if (!modal) return;
+      if (type === 'year') {
+        const plan = FundedNestAuth.getSelectedPlan();
+        document.getElementById('dashModalEmoji').textContent = '📊';
+        document.getElementById('dashModalTitle').textContent = '2026 Trading Recap';
+        document.getElementById('dashModalTag').textContent = activeUser ? activeUser.name.toUpperCase() : 'TRADER';
+        document.getElementById('dashModalBody').textContent = plan
+          ? 'No active funded trades recorded yet for 2026. Your selected path is ' + plan.prog + ' ($' + Number(plan.amt).toLocaleString() + '). Start your evaluation to begin tracking live tape stats.'
+          : 'No active funded trades recorded yet for 2026. Start your first evaluation challenge to build your trading stats and unlock payouts.';
+        btn.textContent = 'Start Evaluation →';
+        btn.onclick = function () { window.location.href = 'programs.html'; };
+      } else {
+        document.getElementById('dashModalEmoji').textContent = '🔎';
+        document.getElementById('dashModalTitle').textContent = 'Account Not Showing?';
+        document.getElementById('dashModalTag').textContent = 'ACCOUNT SUPPORT';
+        document.getElementById('dashModalBody').textContent = 'If you completed a challenge purchase and your funded account does not appear yet, verify you signed in with the same email (' + (activeUser ? activeUser.email : '') + ') or contact support@fundednest.com.';
+        btn.textContent = 'Got It';
+        btn.onclick = closeDashModal;
+      }
+      modal.classList.add('show');
+      modal.style.display = 'flex';
+    }
+
+    function closeDashModal() {
+      const modal = document.getElementById('dashInfoModal');
+      if (modal) {
+        modal.classList.remove('show');
+        modal.style.display = 'none';
+      }
+    }
+
     (function () {
       try {
-        if (localStorage.getItem('fn-theme') === 'light') {
-          document.body.classList.add('light');
-        }
+        const isLight = localStorage.getItem('fn-theme') === 'light';
+        if (isLight) document.body.classList.add('light');
+        renderDashThemeIcon(isLight);
       } catch (e) {}
 
-      const user = FundedNestAuth.requireAuth('index.html');
-      if (!user) return;
+      activeUser = FundedNestAuth.requireAuth('index.html');
+      if (!activeUser) return;
 
-      document.getElementById('dashGreeting').textContent = 'Welcome back, ' + user.name + ' 👋';
-      const plan = FundedNestAuth.getSelectedPlan();
-      document.getElementById('dashSubtitle').textContent = plan
-        ? user.email + ' • ' + plan.prog + ' ($' + Number(plan.amt).toLocaleString() + ')'
-        : user.email;
+      document.getElementById('dashGreeting').textContent = 'Hi, ' + activeUser.name;
+
+      const menu = document.getElementById('menu');
+      if (menu) {
+        document.addEventListener('click', function (e) {
+          if (menu.classList.contains('open') && !menu.contains(e.target) && !e.target.closest('.menu-btn')) {
+            menu.classList.remove('open');
+          }
+        });
+      }
+
+      const modal = document.getElementById('dashInfoModal');
+      if (modal) {
+        modal.addEventListener('click', function (e) {
+          if (e.target === modal) closeDashModal();
+        });
+      }
     })();
   </script>
 </body>

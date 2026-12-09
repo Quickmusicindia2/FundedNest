@@ -296,6 +296,108 @@
     modal.style.display = 'flex';
   }
 
+  function ensureFinanceModal() {
+    let modal = global.document.getElementById('financeModal');
+    if (modal) return modal;
+
+    modal = global.document.createElement('div');
+    modal.id = 'financeModal';
+    modal.className = 'modal';
+    modal.style.zIndex = '9999';
+    modal.innerHTML =
+      '<div class="modal-box">' +
+      '  <button type="button" class="close" id="financeCloseBtn">✕</button>' +
+      '  <div style="text-align:center;margin-bottom:14px">' +
+      '    <div id="financeEmoji" style="font-size:34px"></div>' +
+      '    <h3 id="financeTitle" style="margin:6px 0 4px"></h3>' +
+      '    <p id="financeTag" class="small" style="color:#6d28d9;font-weight:700"></p>' +
+      '  </div>' +
+      '  <div id="financeRows" style="background:#f5f3ff;border-radius:16px;padding:14px;display:grid;gap:10px;margin-bottom:14px;font-size:13px"></div>' +
+      '  <p id="financeDesc" class="small" style="color:#4b5563;line-height:1.55;margin-bottom:16px"></p>' +
+      '  <button type="button" id="financeCtaBtn" style="width:100%;padding:14px;border:none;border-radius:12px;background:#ccff00;color:#000;font-weight:800;cursor:pointer;font-size:15px"></button>' +
+      '</div>';
+
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal) closeFinanceModal();
+    });
+    modal.querySelector('#financeCloseBtn').addEventListener('click', closeFinanceModal);
+    global.document.body.appendChild(modal);
+    return modal;
+  }
+
+  function closeFinanceModal() {
+    const modal = global.document.getElementById('financeModal');
+    if (modal) {
+      modal.classList.remove('show');
+      modal.style.display = 'none';
+    }
+  }
+
+  function openFinanceModal(kind, onUnauthenticated) {
+    const menu = global.document.getElementById('menu');
+    if (menu) menu.classList.remove('open');
+
+    const user = getCurrentUser();
+    if (!user) {
+      if (typeof onUnauthenticated === 'function') {
+        onUnauthenticated('login');
+      } else {
+        global.location.href = 'index.html';
+      }
+      return;
+    }
+
+    const isWithdrawal = kind === 'withdrawal';
+    const modal = ensureFinanceModal();
+    modal.querySelector('#financeEmoji').textContent = isWithdrawal ? '💸' : '💰';
+    modal.querySelector('#financeTitle').textContent = isWithdrawal ? 'Withdrawal' : 'Payouts';
+    modal.querySelector('#financeTag').textContent = isWithdrawal ? 'WITHDRAWAL REQUESTS' : 'REWARD SPLIT & HISTORY';
+
+    const rows = isWithdrawal
+      ? [
+          ['Trader', user.name],
+          ['Withdrawable Balance', '$0.00'],
+          ['Supported Methods', 'Crypto (USDT) / Binance'],
+          ['Status', 'No Active Funded Account']
+        ]
+      : [
+          ['Trader', user.name],
+          ['Reward Split', '90% Trader Share'],
+          ['Processing Speed', 'Within Hours'],
+          ['Payout History', 'No payouts yet']
+        ];
+
+    const rowsEl = modal.querySelector('#financeRows');
+    rowsEl.innerHTML = '';
+    rows.forEach(function (pair) {
+      const row = global.document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:space-between;gap:8px';
+      const k = global.document.createElement('span');
+      k.style.color = '#666';
+      k.textContent = pair[0];
+      const v = global.document.createElement('b');
+      v.style.color = '#1e1b4b';
+      v.textContent = pair[1];
+      row.appendChild(k);
+      row.appendChild(v);
+      rowsEl.appendChild(row);
+    });
+
+    modal.querySelector('#financeDesc').textContent = isWithdrawal
+      ? 'Withdrawal request bhejne ke liye pehle active funded account hona zaroori hai. Evaluation pass karne ya Instant Funding start karne ke baad aap yahan se withdrawal kar sakte hain.'
+      : 'FundedNest par qualifying trading days aur profit target complete karne ke baad aap 90% reward split ke saath payout claim kar sakte hain.';
+
+    const cta = modal.querySelector('#financeCtaBtn');
+    cta.textContent = 'Start Evaluation →';
+    cta.onclick = function () {
+      closeFinanceModal();
+      global.location.href = 'programs.html';
+    };
+
+    modal.classList.add('show');
+    modal.style.display = 'flex';
+  }
+
   global.FundedNestAuth = {
     getCurrentUser,
     register,
@@ -305,6 +407,8 @@
     setSelectedPlan,
     getSelectedPlan,
     openProfile,
-    closeProfile
+    closeProfile,
+    openFinanceModal,
+    closeFinanceModal
   };
 })(window);
