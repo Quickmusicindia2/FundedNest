@@ -79,16 +79,35 @@
     return {
       email: email,
       name: record.name || email.split('@')[0],
+      dob: record.dob || null,
       created: record.created || null
     };
   }
 
-  function register({ name, email, pass }) {
+  function isValidDob(dob) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) return false;
+    const parts = dob.split('-').map(Number);
+    const parsed = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+    if (
+      parsed.getUTCFullYear() !== parts[0] ||
+      parsed.getUTCMonth() !== parts[1] - 1 ||
+      parsed.getUTCDate() !== parts[2]
+    ) {
+      return false;
+    }
+    const todayIso = new Date().toISOString().split('T')[0];
+    return dob <= todayIso && parts[0] >= 1900;
+  }
+
+  function register({ name, dob, email, pass }) {
     const cleanName = String(name || '').trim();
+    const cleanDob = String(dob || '').trim();
     const cleanEmail = normalizeEmail(email);
     const password = String(pass || '');
 
     if (!cleanName) return { ok: false, error: 'Apna naam daalo.' };
+    if (!cleanDob) return { ok: false, error: 'Apni birthday date select karo.' };
+    if (!isValidDob(cleanDob)) return { ok: false, error: 'Sahi birthday date daalo.' };
     if (!isValidEmail(cleanEmail)) return { ok: false, error: 'Sahi email address daalo.' };
     if (password.length < 6) return { ok: false, error: 'Password kam se kam 6 characters ka hona chahiye.' };
 
@@ -99,6 +118,7 @@
 
     users[cleanEmail] = {
       name: cleanName,
+      dob: cleanDob,
       pass: password,
       created: Date.now()
     };
@@ -107,7 +127,7 @@
 
     return {
       ok: true,
-      user: { email: cleanEmail, name: cleanName, created: users[cleanEmail].created }
+      user: { email: cleanEmail, name: cleanName, dob: cleanDob, created: users[cleanEmail].created }
     };
   }
 
@@ -130,7 +150,12 @@
     writeRaw(SESSION_KEY, cleanEmail);
     return {
       ok: true,
-      user: { email: cleanEmail, name: record.name || cleanEmail.split('@')[0], created: record.created || null }
+      user: {
+        email: cleanEmail,
+        name: record.name || cleanEmail.split('@')[0],
+        dob: record.dob || null,
+        created: record.created || null
+      }
     };
   }
 
@@ -156,16 +181,19 @@
     return plan && plan.prog ? plan : null;
   }
 
-  function formatMemberSince(timestamp) {
-    if (!timestamp) return 'Active Member';
+  function formatDateValue(value, fallback) {
+    if (!value) return fallback;
     try {
-      return new Date(timestamp).toLocaleDateString('en-IN', {
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(String(value))
+        ? new Date(value + 'T00:00:00')
+        : new Date(value);
+      return date.toLocaleDateString('en-IN', {
         day: 'numeric',
         month: 'short',
         year: 'numeric'
       });
     } catch (e) {
-      return 'Active Member';
+      return fallback;
     }
   }
 
@@ -187,6 +215,7 @@
       '  </div>' +
       '  <div style="background:#f3f0ff;border-radius:16px;padding:14px;display:grid;gap:10px;margin-bottom:16px">' +
       '    <div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:#666">Status</span><b style="color:#16a34a">Active Trader</b></div>' +
+      '    <div id="profileDobRow" style="display:none;justify-content:space-between;font-size:13px"><span style="color:#666">Birthday</span><b id="profileDob"></b></div>' +
       '    <div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:#666">Member Since</span><b id="profileSince"></b></div>' +
       '    <div id="profilePlanRow" style="display:none;justify-content:space-between;font-size:13px"><span style="color:#666">Selected Plan</span><b id="profilePlan"></b></div>' +
       '  </div>' +
@@ -238,7 +267,15 @@
     const modal = ensureProfileModal();
     modal.querySelector('#profileName').textContent = user.name;
     modal.querySelector('#profileEmail').textContent = user.email;
-    modal.querySelector('#profileSince').textContent = formatMemberSince(user.created);
+    modal.querySelector('#profileSince').textContent = formatDateValue(user.created, 'Active Member');
+
+    const dobRow = modal.querySelector('#profileDobRow');
+    if (user.dob) {
+      dobRow.style.display = 'flex';
+      modal.querySelector('#profileDob').textContent = formatDateValue(user.dob, user.dob);
+    } else {
+      dobRow.style.display = 'none';
+    }
 
     const plan = getSelectedPlan();
     const planRow = modal.querySelector('#profilePlanRow');

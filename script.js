@@ -55,7 +55,8 @@ function setAuthMessage(text, isSuccess){
 
 function switchAuth(mode){
   authMode=mode==='signup'?'signup':'login';
-  document.getElementById('signupNameWrap').style.display = authMode==='signup'?'block':'none';
+  let signupFields=document.getElementById('signupFields');
+  if(signupFields) signupFields.style.display = authMode==='signup'?'block':'none';
   document.getElementById('authTitle').innerText = authMode==='signup' ? 'Create your account' : 'Welcome to FundedNest';
   document.getElementById('authBtn').innerText = authMode==='signup' ? 'Sign Up →' : 'Login →';
   document.getElementById('tabLogin').style.background = authMode==='login' ? '#7c3aed' : 'transparent';
@@ -110,10 +111,11 @@ function handleAuth(){
   let email=document.getElementById('authEmail').value;
   let pass=document.getElementById('authPass').value;
   let name=document.getElementById('authName') ? document.getElementById('authName').value : '';
+  let dob=document.getElementById('authDob') ? document.getElementById('authDob').value : '';
   let btn=document.getElementById('authBtn');
 
   let res = authMode==='signup'
-    ? FundedNestAuth.register({ name: name, email: email, pass: pass })
+    ? FundedNestAuth.register({ name: name, dob: dob, email: email, pass: pass })
     : FundedNestAuth.login({ email: email, pass: pass });
 
   if(!res.ok){
@@ -133,20 +135,9 @@ function handleAuth(){
 
 function updateAuthUI(){
   let user = window.FundedNestAuth ? FundedNestAuth.getCurrentUser() : null;
-  let badge=document.getElementById('userBadge');
-  let emailEl=document.getElementById('userEmail');
   let menuAuthBtn=document.getElementById('menuAuthBtn');
   let menuLogoutBtn=document.getElementById('menuLogoutBtn');
 
-  if(badge && emailEl){
-    if(user){
-      badge.style.display='inline-block';
-      emailEl.textContent=user.name;
-    } else {
-      badge.style.display='none';
-      emailEl.textContent='';
-    }
-  }
   if(menuAuthBtn) menuAuthBtn.innerText = user ? 'Dashboard →' : 'Sign In →';
   if(menuLogoutBtn) menuLogoutBtn.style.display = user ? 'block' : 'none';
   render();
@@ -166,7 +157,9 @@ function logoutUser(){
       if(e.target===modal) hideLogin();
     });
   }
-  ['authName','authEmail','authPass'].forEach(function(id){
+  let dobEl=document.getElementById('authDob');
+  if(dobEl) dobEl.max=new Date().toISOString().split('T')[0];
+  ['authName','authDob','authEmail','authPass'].forEach(function(id){
     let el=document.getElementById(id);
     if(el){
       el.addEventListener('keydown', function(e){

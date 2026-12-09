@@ -3,7 +3,7 @@
 <title>FundedNest — Scale Up Your Trading | Up to $100K | 90% Reward Split</title>
 <link rel="stylesheet" href="style.css"></head>
 <body>
-<header class="topbar"><button type="button" class="logo logo-btn" onclick="FundedNestAuth.openProfile(showLogin)" aria-label="Open profile">🪺 <b>FUNDEDNEST</b></button><div class="top-right"><button class="icon-btn" onclick="toggleTheme()" id="themeBtn"><span id="themeIcon">☀️</span></button><span id="userBadge" style="display:none;background:#ccff00;color:#000;padding:8px 12px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer" onclick="goToDashboard()">👤 <span id="userEmail"></span> • Dashboard</span><button class="menu-btn" onclick="document.getElementById('menu').classList.toggle('open')">☰</button></div></header>
+<header class="topbar"><button type="button" class="logo logo-btn" onclick="FundedNestAuth.openProfile(showLogin)" aria-label="Open profile">🪺 <b>FUNDEDNEST</b></button><div class="top-right"><button class="icon-btn" onclick="toggleTheme()" id="themeBtn"><span id="themeIcon">☀️</span></button><button class="menu-btn" onclick="document.getElementById('menu').classList.toggle('open')">☰</button></div></header>
 <div id="menu" class="menu"><a href="#">Home</a><a href="#challenges">Challenges</a><a href="#faq">FAQ</a><button id="menuAuthBtn" class="lime" onclick="handleAuthAction()">Sign In →</button><button id="menuLogoutBtn" class="ghost" style="display:none;margin-top:10px" onclick="logoutUser()">Logout</button></div>
 
 <section class="hero">
@@ -55,7 +55,7 @@
 <button id="tabLogin" onclick="switchAuth('login')" style="flex:1;padding:11px;border:none;border-radius:999px;background:#7c3aed;color:#fff;font-weight:700;cursor:pointer">Login</button>
 <button id="tabSignup" onclick="switchAuth('signup')" style="flex:1;padding:11px;border:none;border-radius:999px;background:transparent;color:#111;font-weight:700;cursor:pointer">Sign Up</button>
 </div>
-<div id="signupNameWrap" style="display:none"><div class="input">👤 <input id="authName" placeholder="Full Name"></div></div>
+<div id="signupFields" style="display:none"><div class="input">👤 <input id="authName" placeholder="Full Name"></div><div class="input">🎂 <span style="font-size:13px;color:#666;white-space:nowrap">Birthday:</span> <input id="authDob" type="date" aria-label="Birthday Date"></div></div>
 <div class="input">✉️ <input id="authEmail" type="email" placeholder="your@email.com"></div>
 <div class="input">🔒 <input id="authPass" type="password" placeholder="Password (min 6 chars)"></div>
 <p id="authMsg" class="small" style="color:#dc2626;min-height:18px;text-align:center"></p>
