@@ -418,7 +418,7 @@
       rows: [
         ['Support Email', 'support@fundednest.com'],
         ['Availability', '24/7 Support'],
-        ['Channels', 'Email, Telegram & WhatsApp'],
+        ['Channels', 'Email & Telegram'],
         ['Response Time', 'Under 2 Hours']
       ],
       desc: 'Kisi bhi account, challenge, ya payout sawal ke liye humein support@fundednest.com par email karein — hamari team 24/7 madad ke liye available hai.',
