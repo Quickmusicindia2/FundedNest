@@ -7,3 +7,49 @@ details{background:rgba(255,255,255,.08);border-radius:14px;padding:16px;margin:
 footer{padding:30px 18px;background:#07031a}footer p{color:#aaa;margin:8px 0;line-height:1.6}.app button{display:block;width:100%;background:#000;color:#fff;border:1px solid #333;padding:14px;border-radius:12px;margin:8px 0}.links{color:#888}.small{font-size:12px;color:#777}
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;align-items:flex-end}.modal.show{display:flex}.modal-box{background:#fff;color:#111;width:100%;border-radius:24px 24px 0 0;padding:22px;position:relative}.close{position:absolute;right:16px;top:14px;border:none;background:#eee;padding:8px 10px;border-radius:99px}.input{display:flex;gap:8px;border:1px solid #ddd;padding:10px;border-radius:12px;margin:16px 0}.input input{flex:1;border:none;outline:none}.input button{background:none;border:none;color:#7c3aed;font-weight:700}.google{width:100%;padding:14px;border:1px solid #ddd;border-radius:12px;background:#fff;font-weight:600}
 @media(min-width:700px){.hero h1{font-size:84px}section{max-width:720px;margin:auto}}
+
+
+/* ===== LIGHT MODE FIXED - V5 ===== */
+/* Default is DARK, light only when body.light */
+body.light{background:#EDE9FE !important;color:#111 !important}
+body.light .topbar{background:#ffffff !important;color:#111 !important;box-shadow:0 2px 20px rgba(0,0,0,.08)}
+body.light .logo{color:#111 !important}
+body.light .icon-btn,body.light .menu-btn{background:#F3F0FF !important;color:#111 !important;border:1px solid #ddd !important}
+body.light .hero{color:#111}
+body.light .hero h1{color:#111 !important}
+body.light .hero p{color:#4b445e !important}
+body.light .pill{background:#fff !important;color:#111 !important;border:1px solid #ddd !important}
+body.light .pill .dot{color:#16a34a}
+body.light .ghost{background:#ffffff !important;color:#111 !important;border:1px solid #d1c9ff !important}
+body.light .lime{color:#000 !important}
+body.light section{color:#111}
+body.light h2{color:#111 !important}
+body.light .label{color:#7c3aed !important}
+body.light .muted{color:#555 !important}
+body.light .card{background:#ffffff !important;border:1px solid #E5E0FF !important;box-shadow:0 4px 20px rgba(124,58,237,.08);color:#111}
+body.light .card h3{color:#111 !important}
+body.light .card p{color:#555 !important}
+body.light .tag{background:#F3F0FF !important;color:#555 !important}
+body.light .num{color:#111 !important}
+body.light .tabs{background:#ffffff !important;border:1px solid #ddd !important}
+body.light .tab{color:#111 !important}
+body.light .tab.active{background:#7c3aed !important;color:#fff !important}
+body.light .size-btn{background:#ffffff !important;color:#111 !important;border:1px solid #ddd !important}
+body.light .size-btn.active{border-color:#7c3aed !important;background:#F3F0FF !important;color:#111 !important}
+body.light .detail-card{background:#1e1b4b !important;color:#fff !important}
+body.light .detail-card span{color:#a78bfa !important}
+body.light .detail-card b{color:#fff !important}
+body.light details{background:#ffffff !important;color:#111 !important;border:1px solid #E5E0FF !important}
+body.light details summary{color:#111 !important}
+body.light details p{color:#555 !important}
+body.light .cta{background:#ffffff !important;color:#111}
+body.light .cta h2{color:#111 !important}
+body.light .cta p{color:#555 !important}
+body.light footer{background:#F3F0FF !important;color:#111}
+body.light footer p,body.light footer .links{color:#555 !important}
+body.light footer .small{color:#777 !important}
+body.light .menu{background:#ffffff !important}
+body.light .menu a{color:#111 !important}
+body.light .app button{background:#111 !important;color:#fff !important}
+/* Fix ghost / overlap: no duplicate shadows */
+body.light .hero h1,body.light h2{text-shadow:none !important}

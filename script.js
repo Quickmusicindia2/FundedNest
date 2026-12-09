@@ -36,3 +36,12 @@ function setAmt(v){amt=v;render();}
 function showLogin(){document.getElementById('loginModal').classList.add('show')}
 function hideLogin(){document.getElementById('loginModal').classList.remove('show')}
 render();
+
+function toggleTheme(){
+  let isLight=document.body.classList.toggle('light');
+  let ic=document.getElementById('themeIcon'); if(ic) ic.innerText=isLight?'🌙':'☀️';
+  try{localStorage.setItem('fn-theme',isLight?'light':'dark')}catch(e){}
+}
+(function(){try{if(localStorage.getItem('fn-theme')==='light'){document.body.classList.add('light');let el=document.getElementById('themeIcon');if(el)el.innerText='🌙';}}catch(e){}})();
+
+// V5: default DARK - do not auto-enable light
