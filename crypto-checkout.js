@@ -1,0 +1,409 @@
+/**
+ * Multi-step Pay with Crypto checkout flow for FundedNest.
+ * Screens: 1) Before you proceed -> 2) Billing Details -> 3) Stablecoin (USDT/USDC) -> 4) Network -> 5) Demo Summary.
+ */
+(function (global) {
+  const USDT_SVG =
+    '<svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">' +
+    '<polygon points="18,2 34,13 18,34 2,13" fill="#26A17B" fill-opacity="0.22"/>' +
+    '<circle cx="18" cy="17" r="11" fill="#26A17B"/>' +
+    '<path d="M12.5 12h11v2.3h-4.2v1.9c2.7.15 4.7.72 4.7 1.4 0 .68-2 1.25-4.7 1.4v4.5h-2.6V19c-2.7-.15-4.7-.72-4.7-1.4 0-.68 2-1.25 4.7-1.4v-1.9H12.5V12zm5.5 6.4c2.3 0 4-.34 4-.75s-1.7-.75-4-.75-4 .34-4 .75 1.7.75 4 .75z" fill="#fff"/>' +
+    '</svg>';
+
+  const USDC_SVG =
+    '<svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">' +
+    '<circle cx="18" cy="18" r="16" fill="#2775CA"/>' +
+    '<path d="M14.3 9.7a9 9 0 0 0 0 16.6M21.7 9.7a9 9 0 0 1 0 16.6" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' +
+    '<path d="M18 11.2v1.6m0 10.4v1.6m2.5-9.5c0-1.1-.95-1.9-2.5-1.9-1.5 0-2.4.7-2.4 1.7 0 1.05.85 1.55 2.45 1.9 1.65.36 2.55.88 2.55 2.05 0 1.2-1.05 2.05-2.65 2.05-1.55 0-2.6-.75-2.75-1.95" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>' +
+    '</svg>';
+
+  const STABLECOINS = {
+    USDT: {
+      label: 'Pay with USDT',
+      svg: USDT_SVG,
+      networks: ['Tron', 'Solana', 'Ethereum', 'Base', 'BNB Chain']
+    },
+    USDC: {
+      label: 'Pay with USDC',
+      svg: USDC_SVG,
+      networks: ['Solana', 'Ethereum', 'Arbitrum', 'Base', 'Polygon', 'BNB Chain']
+    }
+  };
+
+  const COUNTRIES = [
+    'India',
+    'United States',
+    'United Kingdom',
+    'United Arab Emirates',
+    'Canada',
+    'Australia',
+    'Singapore',
+    'Germany',
+    'Other'
+  ];
+
+  const state = {
+    prog: 'Instant',
+    amt: 5000,
+    plat: 'MetaTrader 5',
+    fee: 69,
+    terms: true,
+    mailing: true,
+    copilot: true,
+    gift: false,
+    coupon: '',
+    discount: 0,
+    billing: {
+      firstName: '',
+      lastName: '',
+      phone: '',
+      street: '',
+      apt: '',
+      city: '',
+      region: '',
+      postal: '',
+      country: 'India'
+    },
+    coin: 'USDT',
+    network: ''
+  };
+
+  function esc(v) {
+    return String(v || '').replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  function getTotalFee() {
+    const addon = state.copilot ? 15 : 0;
+    return Math.max(0, state.fee + addon - state.discount);
+  }
+
+  function ensureModal() {
+    let modal = global.document.getElementById('cryptoModal');
+    if (modal) return modal;
+
+    modal = global.document.createElement('div');
+    modal.id = 'cryptoModal';
+    modal.className = 'modal';
+    modal.style.zIndex = '9999';
+    modal.innerHTML = '<div class="modal-box crypto-modal-box" id="cryptoModalBox"></div>';
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal) close();
+    });
+    global.document.body.appendChild(modal);
+    return modal;
+  }
+
+  function close() {
+    const modal = global.document.getElementById('cryptoModal');
+    if (modal) {
+      modal.classList.remove('show');
+      modal.style.display = 'none';
+    }
+  }
+
+  function headerHtml(title, subtitle) {
+    return (
+      '<div class="cr-head">' +
+      '  <div>' +
+      '    <h3 class="cr-title">' + title + '</h3>' +
+      (subtitle ? '<p class="cr-sub">' + subtitle + '</p>' : '') +
+      '  </div>' +
+      '  <button type="button" class="cr-close" data-cr-close aria-label="Close">✕</button>' +
+      '</div>'
+    );
+  }
+
+  function bindClose(box) {
+    const btn = box.querySelector('[data-cr-close]');
+    if (btn) btn.addEventListener('click', close);
+  }
+
+  function renderBefore() {
+    const box = ensureModal().querySelector('#cryptoModalBox');
+    const continueLabel = state.copilot ? 'Continue • +$15 Co-Pilot' : 'Continue →';
+
+    box.innerHTML =
+      headerHtml('Before you proceed', '') +
+      '<p class="cr-muted" style="margin-bottom:14px">Please confirm the following to continue to payment:</p>' +
+      '<label class="cr-check-card">' +
+      '  <input type="checkbox" id="crTerms"' + (state.terms ? ' checked' : '') + '>' +
+      '  <span>I accept the <a href="rules.html" class="cr-link">Terms &amp; Conditions</a></span>' +
+      '</label>' +
+      '<label class="cr-check-card">' +
+      '  <input type="checkbox" id="crMailing"' + (state.mailing ? ' checked' : '') + '>' +
+      '  <span>I accept to be part of the mailing list</span>' +
+      '</label>' +
+      '<label class="cr-addon-card">' +
+      '  <input type="checkbox" id="crCopilot"' + (state.copilot ? ' checked' : '') + '>' +
+      '  <div style="flex:1">' +
+      '    <div class="cr-addon-tag">ADD-ON</div>' +
+      '    <div class="cr-addon-title">FNEST Co-Pilot</div>' +
+      '    <div class="cr-muted" style="font-size:12px">Chart answers + Advanced Portfolio, for this account.</div>' +
+      '  </div>' +
+      '  <div style="text-align:right">' +
+      '    <div style="font-weight:800;font-size:16px">+$15</div>' +
+      '    <div class="cr-addon-tag" style="margin-top:2px">THIS ACCOUNT</div>' +
+      '  </div>' +
+      '</label>' +
+      '<div class="cr-label" style="margin:14px 0 8px">Coupon code <span class="cr-muted" style="font-weight:400">OPTIONAL</span></div>' +
+      '<div class="cr-coupon-row">' +
+      '  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.5a1.5 1.5 0 0 0 0 3V15a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1.5a1.5 1.5 0 0 0 0-3V9z"/></svg>' +
+      '  <input id="crCoupon" type="text" placeholder="Enter code (e.g. FNEST10)" value="' + esc(state.coupon) + '">' +
+      '  <button type="button" id="crApplyCoupon" class="cr-apply-btn">Apply</button>' +
+      '</div>' +
+      '<p id="crCouponMsg" class="cr-err" style="min-height:16px;margin-bottom:8px"></p>' +
+      '<label class="cr-check-card">' +
+      '  <input type="checkbox" id="crGift"' + (state.gift ? ' checked' : '') + '>' +
+      '  <span>I am buying this as a gift</span>' +
+      '</label>' +
+      '<p id="crBeforeErr" class="cr-err" style="min-height:18px;margin-top:6px"></p>' +
+      '<button type="button" id="crBeforeNext" class="purple-btn" style="margin-top:6px">' + continueLabel + '</button>';
+
+    bindClose(box);
+    const termsEl = box.querySelector('#crTerms');
+    const mailEl = box.querySelector('#crMailing');
+    const copilotEl = box.querySelector('#crCopilot');
+    const giftEl = box.querySelector('#crGift');
+    const nextBtn = box.querySelector('#crBeforeNext');
+    const errEl = box.querySelector('#crBeforeErr');
+    const couponMsg = box.querySelector('#crCouponMsg');
+
+    if (state.discount > 0) {
+      couponMsg.style.color = '#22c55e';
+      couponMsg.textContent = 'Coupon applied: -$' + state.discount + ' off';
+    }
+
+    copilotEl.addEventListener('change', function () {
+      state.copilot = copilotEl.checked;
+      nextBtn.textContent = state.copilot ? 'Continue • +$15 Co-Pilot' : 'Continue →';
+    });
+
+    box.querySelector('#crApplyCoupon').addEventListener('click', function () {
+      const code = box.querySelector('#crCoupon').value.trim().toUpperCase();
+      state.coupon = code;
+      if (!code) {
+        state.discount = 0;
+        couponMsg.style.color = '#f87171';
+        couponMsg.textContent = 'Enter a coupon code first.';
+        return;
+      }
+      if (code === 'FNEST10') {
+        state.discount = Math.round(state.fee * 0.1);
+        couponMsg.style.color = '#22c55e';
+        couponMsg.textContent = 'FNEST10 applied: -$' + state.discount + ' discount';
+      } else {
+        state.discount = 0;
+        couponMsg.style.color = '#f87171';
+        couponMsg.textContent = 'Invalid coupon code (try FNEST10 or leave blank).';
+      }
+    });
+
+    nextBtn.addEventListener('click', function () {
+      state.terms = termsEl.checked;
+      state.mailing = mailEl.checked;
+      state.copilot = copilotEl.checked;
+      state.gift = giftEl.checked;
+      if (!state.terms) {
+        errEl.textContent = 'Please accept the Terms & Conditions to continue.';
+        return;
+      }
+      renderBilling();
+    });
+  }
+
+  function renderBilling() {
+    const box = ensureModal().querySelector('#cryptoModalBox');
+    const sub = 'FundedNest • ' + state.prog + ' • $' + getTotalFee();
+    const b = state.billing;
+
+    function field(id, label, req, val, type) {
+      return (
+        '<div class="cr-field">' +
+        '  <label for="' + id + '">' + label + (req ? ' *' : '') + '</label>' +
+        '  <input id="' + id + '" type="' + (type || 'text') + '" value="' + esc(val) + '">' +
+        '</div>'
+      );
+    }
+
+    const countryOpts = COUNTRIES.map(function (c) {
+      return '<option value="' + c + '"' + (b.country === c ? ' selected' : '') + '>' + c + '</option>';
+    }).join('');
+
+    box.innerHTML =
+      headerHtml('Pay with crypto', sub) +
+      '<div class="cr-divider"></div>' +
+      '<div class="cr-scroll">' +
+      '  <div class="cr-section-kicker">BILLING DETAILS</div>' +
+      field('crFirst', 'First name', true, b.firstName) +
+      field('crLast', 'Last name', true, b.lastName) +
+      field('crPhone', 'Phone number', true, b.phone, 'tel') +
+      field('crStreet', 'Street address', true, b.street) +
+      field('crApt', 'Apt, suite (optional)', false, b.apt) +
+      field('crCity', 'City', true, b.city) +
+      field('crRegion', 'State / region', true, b.region) +
+      field('crPostal', 'Postal code', true, b.postal) +
+      '  <div class="cr-field">' +
+      '    <label for="crCountry">Country *</label>' +
+      '    <select id="crCountry">' + countryOpts + '</select>' +
+      '  </div>' +
+      '  <p class="cr-muted" style="font-size:12px;margin:10px 0 4px">We collect this for your account records. Crypto is sent on the next screen.</p>' +
+      '</div>' +
+      '<p id="crBillErr" class="cr-err" style="min-height:18px;margin-top:6px"></p>' +
+      '<div style="display:flex;gap:8px;margin-top:8px">' +
+      '  <button type="button" id="crBillBack" class="cr-back-btn">← Back</button>' +
+      '  <button type="button" id="crBillNext" class="purple-btn" style="flex:1">Continue →</button>' +
+      '</div>';
+
+    bindClose(box);
+    box.querySelector('#crBillBack').addEventListener('click', renderBefore);
+    box.querySelector('#crBillNext').addEventListener('click', function () {
+      const next = {
+        firstName: box.querySelector('#crFirst').value.trim(),
+        lastName: box.querySelector('#crLast').value.trim(),
+        phone: box.querySelector('#crPhone').value.trim(),
+        street: box.querySelector('#crStreet').value.trim(),
+        apt: box.querySelector('#crApt').value.trim(),
+        city: box.querySelector('#crCity').value.trim(),
+        region: box.querySelector('#crRegion').value.trim(),
+        postal: box.querySelector('#crPostal').value.trim(),
+        country: box.querySelector('#crCountry').value
+      };
+      state.billing = next;
+      if (!next.firstName || !next.lastName || !next.phone || !next.street || !next.city || !next.region || !next.postal) {
+        box.querySelector('#crBillErr').textContent = 'Please fill all required (*) billing fields.';
+        return;
+      }
+      renderStablecoins();
+    });
+  }
+
+  function renderStablecoins() {
+    const box = ensureModal().querySelector('#cryptoModalBox');
+    const sub = 'FundedNest • ' + state.prog + ' • $' + getTotalFee();
+
+    box.innerHTML =
+      headerHtml('Pay with crypto', sub) +
+      '<div class="cr-divider"></div>' +
+      '<p class="cr-muted" style="margin-bottom:14px">Choose a stablecoin to pay with</p>' +
+      '<div class="cr-coin-grid">' +
+      '  <button type="button" class="cr-coin-card" data-coin="USDT">' +
+      STABLECOINS.USDT.svg +
+      '    <b>Pay with USDT</b>' +
+      '    <span>5 networks</span>' +
+      '  </button>' +
+      '  <button type="button" class="cr-coin-card" data-coin="USDC">' +
+      STABLECOINS.USDC.svg +
+      '    <b>Pay with USDC</b>' +
+      '    <span>6 networks</span>' +
+      '  </button>' +
+      '</div>' +
+      '<button type="button" id="crCoinBack" class="cr-back-btn" style="margin-top:16px">← Back to Billing</button>';
+
+    bindClose(box);
+    box.querySelector('#crCoinBack').addEventListener('click', renderBilling);
+    box.querySelectorAll('[data-coin]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.coin = btn.getAttribute('data-coin');
+        renderNetworks();
+      });
+    });
+  }
+
+  function renderNetworks() {
+    const box = ensureModal().querySelector('#cryptoModalBox');
+    const sub = 'FundedNest • ' + state.prog + ' • $' + getTotalFee();
+    const meta = STABLECOINS[state.coin] || STABLECOINS.USDT;
+
+    const listHtml = meta.networks.map(function (net) {
+      return (
+        '<button type="button" class="cr-net-row" data-net="' + net + '">' +
+        meta.svg +
+        '  <div class="cr-net-info">' +
+        '    <b>' + net + '</b>' +
+        '    <span>' + state.coin + ' on ' + net + '</span>' +
+        '  </div>' +
+        '  <span class="cr-arrow">→</span>' +
+        '</button>'
+      );
+    }).join('');
+
+    box.innerHTML =
+      headerHtml('Pay with crypto', sub) +
+      '<div class="cr-divider"></div>' +
+      '<div class="cr-net-head">' +
+      '  <button type="button" id="crNetBack" class="cr-back-btn">← Back</button>' +
+      '  <span>' + meta.label + ' • choose network</span>' +
+      '</div>' +
+      '<div class="cr-net-list">' + listHtml + '</div>';
+
+    bindClose(box);
+    box.querySelector('#crNetBack').addEventListener('click', renderStablecoins);
+    box.querySelectorAll('[data-net]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.network = btn.getAttribute('data-net');
+        renderConfirm();
+      });
+    });
+  }
+
+  function renderConfirm() {
+    const box = ensureModal().querySelector('#cryptoModalBox');
+    const meta = STABLECOINS[state.coin] || STABLECOINS.USDT;
+    const total = getTotalFee();
+    const sub = 'FundedNest • ' + state.prog + ' • $' + total;
+    const fullName = (state.billing.firstName + ' ' + state.billing.lastName).trim();
+
+    box.innerHTML =
+      headerHtml('Pay with crypto', sub) +
+      '<div class="cr-divider"></div>' +
+      '<div class="cr-net-head">' +
+      '  <button type="button" id="crConfBack" class="cr-back-btn">← Back</button>' +
+      '  <span>' + state.coin + ' on ' + state.network + '</span>' +
+      '</div>' +
+      '<div class="cr-confirm-box">' +
+      meta.svg +
+      '  <div style="font-size:18px;font-weight:800;margin-top:8px">$' + total + ' ' + state.coin + '</div>' +
+      '  <div class="cr-muted" style="font-size:12px">Network: ' + state.network + '</div>' +
+      '</div>' +
+      '<div class="cr-summary-list">' +
+      '  <div><span>Program</span><b>' + state.prog + ' ($' + Number(state.amt).toLocaleString() + ')</b></div>' +
+      '  <div><span>Platform</span><b>' + state.plat + '</b></div>' +
+      '  <div><span>Co-Pilot Add-on</span><b>' + (state.copilot ? '+$15 (Included)' : 'No') + '</b></div>' +
+      '  <div><span>Billing</span><b>' + esc(fullName) + ' • ' + esc(state.billing.country) + '</b></div>' +
+      '</div>' +
+      '<p class="cr-muted" style="font-size:12px;text-align:center;margin:12px 0">Live crypto wallet / gateway abhi connect nahi hai — selected order preview save ho gaya hai.</p>' +
+      '<button type="button" id="crDoneBtn" class="purple-btn">Back to Dashboard →</button>';
+
+    bindClose(box);
+    box.querySelector('#crConfBack').addEventListener('click', renderNetworks);
+    box.querySelector('#crDoneBtn').addEventListener('click', function () {
+      close();
+      global.location.href = 'dashboard.html';
+    });
+  }
+
+  function open(opts) {
+    state.prog = (opts && opts.prog) || 'Instant';
+    state.amt = Number((opts && opts.amt) || 5000);
+    state.plat = (opts && opts.plat) || 'MetaTrader 5';
+    state.fee = Number((opts && opts.fee) || 69);
+
+    if (global.FundedNestAuth) {
+      const user = global.FundedNestAuth.getCurrentUser();
+      if (user && user.name && !state.billing.firstName) {
+        const parts = user.name.trim().split(/\s+/);
+        state.billing.firstName = parts[0] || '';
+        state.billing.lastName = parts.slice(1).join(' ');
+      }
+    }
+
+    const modal = ensureModal();
+    renderBefore();
+    modal.classList.add('show');
+    modal.style.display = 'flex';
+  }
+
+  global.FundedNestCrypto = { open: open, close: close };
+})(window);
