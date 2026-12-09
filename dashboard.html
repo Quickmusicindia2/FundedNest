@@ -9,9 +9,8 @@
 <body>
   <header class="topbar">
     <button type="button" class="logo logo-btn" onclick="FundedNestAuth.openProfile()" aria-label="Open profile">🪺 <b>FUNDEDNEST</b></button>
-    <div class="top-right" style="display:flex;align-items:center;gap:10px">
-      <a href="index.html" style="color:#fff;text-decoration:none;font-weight:600;font-size:14px">← Home</a>
-      <button type="button" class="icon-btn" onclick="logoutFromDashboard()" style="font-size:13px;font-weight:700">Logout</button>
+    <div class="top-right">
+      <a href="index.html" class="icon-btn" style="display:inline-block;text-decoration:none;font-size:13px;font-weight:700">← Home</a>
     </div>
   </header>
 
@@ -56,11 +55,6 @@
         ? user.email + ' • ' + plan.prog + ' ($' + Number(plan.amt).toLocaleString() + ')'
         : user.email;
     })();
-
-    function logoutFromDashboard() {
-      FundedNestAuth.logout();
-      window.location.replace('index.html');
-    }
   </script>
 </body>
 </html>
