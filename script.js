@@ -168,16 +168,32 @@ const INFO_CONTENT={
   terms:{
     emoji:'📄',
     title:'Terms & Conditions',
-    tag:'PLATFORM AGREEMENT',
-    body:'FundedNest provides simulated trading evaluations using virtual capital. Traders must be 18+, follow all program risk parameters (daily loss, max total loss, and prohibited strategies), and maintain accurate account details.',
+    tag:'FUNDEDNEST TERMS OF USE',
+    sections:[
+      {h:'1. Binding Agreement & Eligibility',t:'By accessing FundedNest or enrolling in any evaluation program, you agree to these Terms of Use. Traders must be at least 18 years old and provide accurate account details.'},
+      {h:'2. Simulated Environment & Non-Investment Advice',t:'FundedNest operates as an educational and trader evaluation platform using simulated accounts and virtual capital. Services do not constitute investment advice, portfolio management, or regulated brokerage services.'},
+      {h:'3. Trading Rules & Prohibited Practices',t:'All accounts must follow Max Daily Loss, Max Total Loss, and Minimum Trading Days parameters. Toxic trading practices — including latency arbitrage, tick scalping, internal/cross-account hedging, and restricted funded news-window trading — are strictly prohibited.'},
+      {h:'4. Payouts & Reward Split',t:'Qualified traders who satisfy program criteria and compliance reviews may request reward payouts under the applicable reward split (up to 90%) and payout schedule.'},
+      {h:'5. Modifications & Account Enforcement',t:'FundedNest reserves the right to amend these Terms at any time and to suspend or terminate accounts that violate risk or behavioral rules. Continued platform use constitutes acceptance of updated Terms.'}
+    ],
     btnText:'View Trading Rules →',
     action:function(){window.location.href='rules.html';}
   },
   privacy:{
     emoji:'🔒',
     title:'Privacy Policy',
-    tag:'DATA & SECURITY',
-    body:'In this demo setup, your account name, birthday, email, and session preferences are stored locally in your browser (localStorage) and are never sold or shared with third parties.',
+    tag:'LAST UPDATED: 12/9/2026',
+    sections:[
+      {h:'Introduction',t:'Welcome to FundedNest Trading Platform. We are committed to protecting your personal information and your right to privacy. If you have any questions or concerns about our policy or practices regarding your personal information, please contact us at support@fundednest.com.'},
+      {h:'Information We Collect',t:'We collect personal information that you voluntarily provide when registering on the platform, expressing interest in our products or services, participating in platform activities, or contacting us:\n• Personal Information: Name, email address, phone number, birthday, and other contact information.\n• Financial Information: Payment information, trading account details, and transaction history.\n• Usage Data: Information on how you use our platform, including IP address, browser type, and access times.'},
+      {h:'How We Use Your Information',t:'We use personal information collected via our platform for business purposes including:\n• To facilitate account creation and logon process.\n• To administer your trading activities and manage your account.\n• To send administrative information to you.\n• To protect our platform from fraud and other illegal activities.\n• For data analysis, identifying usage trends, and evaluating and improving our platform.'},
+      {h:'Sharing Your Information',t:'We may process or share data based on the following legal bases:\n• Consent: When you have given specific consent to use your personal information for a specific purpose.\n• Legitimate Interests: When reasonably necessary to achieve our legitimate business interests.\n• Performance of a Contract: To fulfill the terms of a contract we have entered into with you.\n• Legal Obligations: Where legally required to comply with applicable law, governmental requests, judicial proceedings, court orders, or legal processes.'},
+      {h:'Data Security',t:'We have implemented appropriate technical and organizational security measures designed to protect the security of any personal information we process. However, please remember that no internet transmission can be guaranteed 100% secure.'},
+      {h:'Your Privacy Rights',t:'In some regions, you may have rights under applicable data protection laws, including requesting access to and a copy of your personal information, rectification or erasure, restricting processing, and data portability where applicable. To make such a request, contact us at support@fundednest.com.'},
+      {h:'Cookies and Tracking Technologies',t:'We may use cookies and similar tracking technologies (like web beacons and pixels) to access or store information. Specific details on how we use these technologies and how you can refuse certain cookies are set out in our Cookie Policy.'},
+      {h:'Updates to This Policy',t:'We may update this privacy policy from time to time to reflect changes to our practices or for other operational, legal, or regulatory reasons.'},
+      {h:'Contact Us',t:'If you have questions or comments about this policy, you may email us at support@fundednest.com.'}
+    ],
     btnText:'Got It',
     action:function(){closeInfoModal();}
   },
@@ -198,7 +214,26 @@ function openInfoModal(key){
   document.getElementById('infoEmoji').textContent=item.emoji;
   document.getElementById('infoTitle').textContent=item.title;
   document.getElementById('infoTag').textContent=item.tag;
-  document.getElementById('infoBody').textContent=item.body;
+  let bodyEl=document.getElementById('infoBody');
+  bodyEl.innerHTML='';
+  if(item.sections && item.sections.length){
+    item.sections.forEach(function(sec){
+      let card=document.createElement('div');
+      card.style.cssText='background:#f5f3ff;border-radius:12px;padding:10px 12px;margin-bottom:8px';
+      let title=document.createElement('div');
+      title.style.cssText='font-weight:700;color:#1e1b4b;margin-bottom:3px;font-size:13px';
+      title.textContent=sec.h;
+      let text=document.createElement('div');
+      text.style.cssText='color:#4b5563;font-size:13px;line-height:1.5;white-space:pre-line';
+      text.textContent=sec.t;
+      card.appendChild(title);
+      card.appendChild(text);
+      bodyEl.appendChild(card);
+    });
+  } else {
+    bodyEl.textContent=item.body || '';
+  }
+  bodyEl.scrollTop=0;
   let btn=document.getElementById('infoActionBtn');
   btn.textContent=item.btnText;
   btn.onclick=item.action;
