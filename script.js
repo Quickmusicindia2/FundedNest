@@ -29,6 +29,7 @@ function toggleTheme(){
 
 // ===== LOCAL AUTH UI (delegates to FundedNestAuth in auth.js) =====
 let authMode='login';
+let forgotOtpSent=false;
 
 function setAuthMessage(text, isSuccess){
   let msg=document.getElementById('authMsg');
@@ -37,17 +38,77 @@ function setAuthMessage(text, isSuccess){
   msg.innerText = text || '';
 }
 
+function togglePassVisibility(inputId, btnId){
+  let el=document.getElementById(inputId || 'authPass');
+  let btn=document.getElementById(btnId || 'togglePassBtn');
+  if(!el || !btn) return;
+  let show = el.type==='password';
+  el.type = show ? 'text' : 'password';
+  btn.innerText = show ? 'Hide' : 'Show';
+}
+
 function switchAuth(mode){
-  authMode=mode==='signup'?'signup':'login';
+  authMode = mode==='signup' ? 'signup' : (mode==='forgot' ? 'forgot' : 'login');
+  let isForgot = authMode==='forgot';
+  let isSignup = authMode==='signup';
+
+  let switchWrap=document.getElementById('authSwitchWrap');
+  let mainFields=document.getElementById('authMainFields');
   let signupFields=document.getElementById('signupFields');
-  if(signupFields) signupFields.style.display = authMode==='signup'?'block':'none';
-  document.getElementById('authTitle').innerText = authMode==='signup' ? 'Create your account' : 'Welcome to FundedNest';
-  document.getElementById('authBtn').innerText = authMode==='signup' ? 'Sign Up →' : 'Login →';
-  document.getElementById('tabLogin').style.background = authMode==='login' ? '#7c3aed' : 'transparent';
-  document.getElementById('tabLogin').style.color = authMode==='login' ? '#fff' : '#111';
-  document.getElementById('tabSignup').style.background = authMode==='signup' ? '#7c3aed' : 'transparent';
-  document.getElementById('tabSignup').style.color = authMode==='signup' ? '#fff' : '#111';
+  let forgotFields=document.getElementById('forgotFields');
+  let forgotRow=document.getElementById('forgotRow');
+
+  if(switchWrap) switchWrap.style.display = isForgot ? 'none' : 'flex';
+  if(mainFields) mainFields.style.display = isForgot ? 'none' : 'block';
+  if(signupFields) signupFields.style.display = isSignup ? 'block' : 'none';
+  if(forgotRow) forgotRow.style.display = authMode==='login' ? 'block' : 'none';
+  if(forgotFields) forgotFields.style.display = isForgot ? 'block' : 'none';
+
+  let titleEl=document.getElementById('authTitle');
+  let subEl=document.getElementById('authSub');
+  let btnEl=document.getElementById('authBtn');
+
+  if(isForgot){
+    forgotOtpSent = false;
+    let otpSec=document.getElementById('forgotOtpSection');
+    let resendBtn=document.getElementById('resendOtpBtn');
+    let emailSrc=document.getElementById('authEmail');
+    let forgotEmailEl=document.getElementById('forgotEmail');
+    let otpEl=document.getElementById('forgotOtp');
+    let newPassEl=document.getElementById('forgotNewPass');
+    if(otpSec) otpSec.style.display = 'none';
+    if(resendBtn) resendBtn.style.display = 'none';
+    if(forgotEmailEl && emailSrc && emailSrc.value && !forgotEmailEl.value){
+      forgotEmailEl.value = emailSrc.value;
+    }
+    if(otpEl) otpEl.value = '';
+    if(newPassEl) newPassEl.value = '';
+    if(titleEl) titleEl.innerText = 'Reset your password';
+    if(subEl) subEl.innerText = 'Email par 6-digit OTP mangwa kar password reset karein';
+    if(btnEl){ btnEl.disabled = false; btnEl.innerText = 'Send OTP →'; }
+  } else {
+    if(titleEl) titleEl.innerText = isSignup ? 'Create your account' : 'Welcome to FundedNest';
+    if(subEl) subEl.innerText = 'Email se account banao ya login karo';
+    if(btnEl){ btnEl.disabled = false; btnEl.innerText = isSignup ? 'Sign Up →' : 'Login →'; }
+  }
+
+  let tabLogin=document.getElementById('tabLogin');
+  let tabSignup=document.getElementById('tabSignup');
+  if(tabLogin) tabLogin.classList.toggle('active', authMode==='login');
+  if(tabSignup) tabSignup.classList.toggle('active', isSignup);
+
+  let passEl=document.getElementById('authPass');
+  if(passEl) passEl.setAttribute('autocomplete', isSignup ? 'new-password' : 'current-password');
   setAuthMessage('', false);
+}
+
+async function resendForgotOtp(){
+  let email = document.getElementById('forgotEmail') ? document.getElementById('forgotEmail').value : '';
+  let btn = document.getElementById('resendOtpBtn');
+  if(btn){ btn.disabled = true; btn.innerText = 'Sending...'; }
+  let res = await FundedNestAuth.requestPasswordReset(email);
+  if(btn){ btn.disabled = false; btn.innerText = 'Resend OTP'; }
+  setAuthMessage(res.ok ? res.message : res.error, !!res.ok);
 }
 
 function goToDashboard(){
@@ -92,12 +153,50 @@ function hideLogin(){
 }
 
 async function handleAuth(){
+  let btn=document.getElementById('authBtn');
+  let prevLabel=btn ? btn.innerText : '';
+
+  if(authMode==='forgot'){
+    let forgotEmail = document.getElementById('forgotEmail') ? document.getElementById('forgotEmail').value : '';
+    if(!forgotOtpSent){
+      if(btn){ btn.disabled=true; btn.innerText='Sending OTP...'; }
+      let otpRes = await FundedNestAuth.requestPasswordReset(forgotEmail);
+      if(!otpRes.ok){
+        if(btn){ btn.disabled=false; btn.innerText=prevLabel; }
+        setAuthMessage(otpRes.error, false);
+        return;
+      }
+      forgotOtpSent = true;
+      let otpSec=document.getElementById('forgotOtpSection');
+      let resendBtn=document.getElementById('resendOtpBtn');
+      if(otpSec) otpSec.style.display='block';
+      if(resendBtn) resendBtn.style.display='inline-block';
+      if(btn){ btn.disabled=false; btn.innerText='Reset Password →'; }
+      setAuthMessage(otpRes.message, true);
+      return;
+    }
+
+    let otpVal = document.getElementById('forgotOtp') ? document.getElementById('forgotOtp').value : '';
+    let newPassVal = document.getElementById('forgotNewPass') ? document.getElementById('forgotNewPass').value : '';
+    if(btn){ btn.disabled=true; btn.innerText='Resetting...'; }
+    let resetRes = await FundedNestAuth.confirmPasswordReset({ email: forgotEmail, otp: otpVal, newPass: newPassVal });
+    if(!resetRes.ok){
+      if(btn){ btn.disabled=false; btn.innerText=prevLabel; }
+      setAuthMessage(resetRes.error, false);
+      return;
+    }
+
+    let authEmailEl = document.getElementById('authEmail');
+    if(authEmailEl) authEmailEl.value = forgotEmail.trim().toLowerCase();
+    switchAuth('login');
+    setAuthMessage(resetRes.message, true);
+    return;
+  }
+
   let email=document.getElementById('authEmail').value;
   let pass=document.getElementById('authPass').value;
   let name=document.getElementById('authName') ? document.getElementById('authName').value : '';
   let dob=document.getElementById('authDob') ? document.getElementById('authDob').value : '';
-  let btn=document.getElementById('authBtn');
-  let prevLabel=btn ? btn.innerText : '';
 
   if(btn){ btn.disabled=true; btn.innerText='Please wait...'; }
   let res = authMode==='signup'
@@ -107,6 +206,9 @@ async function handleAuth(){
   if(!res.ok){
     if(btn){ btn.disabled=false; btn.innerText=prevLabel; }
     setAuthMessage(res.error, false);
+    if(authMode==='login' && /Sign Up/i.test(res.error)){
+      setAuthMessage('D1 database mein ye account abhi nahi hai — ek baar Sign Up kar lein.', false);
+    }
     return;
   }
 

@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Admin Panel — FundedNest</title>
-  <link rel="icon" type="image/svg+xml" href="logo.svg?v=24">
-  <link rel="stylesheet" href="style.css?v=24">
+  <link rel="icon" type="image/svg+xml" href="logo.svg?v=28">
+  <link rel="stylesheet" href="style.css?v=28">
   <style>
     .adm-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
     .adm-stat{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:14px}
@@ -55,7 +55,8 @@
       <input id="adminKey" class="adm-inp" type="password" placeholder="ADMIN_SECRET key">
       <div class="adm-actions" style="margin-top:2px">
         <button type="button" class="adm-btn pri" onclick="connectLive()">Connect Live D1</button>
-        <button type="button" class="adm-btn ok" onclick="loadDemo()">Demo Preview Mode</button>
+        <button type="button" class="adm-btn ok" onclick="loadDemo(false)">Demo Preview Mode</button>
+        <button type="button" id="resetDemoBtn" class="adm-btn no" style="display:none" onclick="loadDemo(true)">Reset Demo</button>
       </div>
       <p id="connMsg" class="small" style="margin-top:10px"></p>
     </div>
@@ -82,9 +83,37 @@
     const SUN_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
     const MOON_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>';
 
+    const DEMO_STORAGE_KEY = 'fn-admin-demo-v1';
     let mode = 'demo';
     let currentTab = 'orders';
     let data = { users: [], orders: [], accounts: [], payouts: [], certificates: [] };
+
+    function defaultDemoData() {
+      const now = Date.now();
+      return {
+        users: [
+          { id: 1, name: 'Demo Trader', dob: '1999-05-14', email: 'demo@fundednest.test', created_at: now - 86400000 }
+        ],
+        orders: [
+          { id: 101, user_id: 1, trader_name: 'Demo Trader', email: 'demo@fundednest.test', prog: 'Instant', amt: 5000, platform: 'MetaTrader 5', total_fee: 44.1, coin: 'USDT', network: 'BNB Chain', status: 'pending', created_at: now - 3600000 }
+        ],
+        accounts: [],
+        payouts: [],
+        certificates: []
+      };
+    }
+
+    function saveDemoData() {
+      if (mode !== 'demo') return;
+      try {
+        localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {}
+    }
+
+    function updateDemoBtnVisibility() {
+      const resetBtn = document.getElementById('resetDemoBtn');
+      if (resetBtn) resetBtn.style.display = mode === 'demo' ? 'inline-block' : 'none';
+    }
 
     function esc(v) {
       return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
@@ -148,6 +177,7 @@
       try {
         const res = await apiCall('/api/admin/overview', 'GET');
         mode = 'live';
+        updateDemoBtnVisibility();
         data = {
           users: res.users || [],
           orders: res.orders || [],
@@ -162,20 +192,27 @@
       }
     }
 
-    function loadDemo() {
+    function loadDemo(reset) {
       mode = 'demo';
-      data = {
-        users: [
-          { id: 1, name: 'Sgd Trader', dob: '1999-05-14', email: 'ssurendrasingh034@gmail.com', created_at: Date.now() - 86400000 }
-        ],
-        orders: [
-          { id: 101, user_id: 1, trader_name: 'Sgd Trader', email: 'ssurendrasingh034@gmail.com', prog: 'Instant', amt: 5000, platform: 'MetaTrader 5', total_fee: 44.1, coin: 'USDT', network: 'BNB Chain', status: 'pending', created_at: Date.now() - 3600000 }
-        ],
-        accounts: [],
-        payouts: [],
-        certificates: []
-      };
-      setMsg('Demo Preview Mode active — live data ke liye Worker URL aur Key daal kar Connect Live D1 dabao.', true);
+      updateDemoBtnVisibility();
+      let loaded = null;
+      if (!reset) {
+        try {
+          const raw = localStorage.getItem(DEMO_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.orders)) loaded = parsed;
+          }
+        } catch (e) {}
+      }
+      data = loaded || defaultDemoData();
+      saveDemoData();
+      setMsg(
+        reset
+          ? 'Demo data reset ho gaya. Note: Yeh sirf UI preview hai — real orders approve karne ke liye ADMIN_SECRET daal kar Connect Live D1 dabao.'
+          : 'Demo Preview Mode active — yeh sirf UI preview hai (is browser mein saved). Real D1 orders ke liye ADMIN_SECRET daal kar Connect Live D1 dabao.',
+        true
+      );
       renderAll();
     }
 
@@ -185,6 +222,7 @@
         if (ord && ord.status !== 'approved') {
           ord.status = 'approved';
           data.accounts.unshift({ id: Date.now(), trader_name: ord.trader_name, trader_email: ord.email, prog: ord.prog, account_size: ord.amt, platform: ord.platform, balance: ord.amt, status: 'active' });
+          saveDemoData();
         }
         renderAll();
         return;
@@ -200,7 +238,10 @@
     async function rejectOrder(id) {
       if (mode === 'demo') {
         const ord = data.orders.find(function (o) { return o.id === id; });
-        if (ord) ord.status = 'rejected';
+        if (ord) {
+          ord.status = 'rejected';
+          saveDemoData();
+        }
         renderAll();
         return;
       }
@@ -215,7 +256,10 @@
     async function setPayoutStatus(id, status) {
       if (mode === 'demo') {
         const p = data.payouts.find(function (x) { return x.id === id; });
-        if (p) p.status = status;
+        if (p) {
+          p.status = status;
+          saveDemoData();
+        }
         renderAll();
         return;
       }
@@ -238,6 +282,7 @@
       }
       if (mode === 'demo') {
         data.certificates.unshift({ id: Date.now(), trader_email: email, title: title, prog: prog, amount: amount, issued_at: Date.now() });
+        saveDemoData();
         renderAll();
         return;
       }
@@ -266,8 +311,11 @@
 
     function renderTab() {
       const el = document.getElementById('tabBody');
+      const demoBanner = mode === 'demo'
+        ? '<div class="adm-row" style="border-color:rgba(234,179,8,.45);background:rgba(234,179,8,.08)"><div class="small" style="color:#facc15;font-weight:700">⚠️ DEMO PREVIEW MODE (Sample Data Only)</div><div class="small" style="margin-top:4px">Yahan approve karne se sirf preview save hota hai — aapke asli Trader Dashboard ka order approve nahi hoga. Real payment approve karne ke liye upar <b>ADMIN_SECRET</b> daal kar <b>Connect Live D1</b> dabayein.</div></div>'
+        : '';
       if (currentTab === 'orders') {
-        el.innerHTML = data.orders.length
+        el.innerHTML = demoBanner + (data.orders.length
           ? data.orders.map(function (o) {
               return (
                 '<div class="adm-row">' +
@@ -280,7 +328,7 @@
                 '</div>'
               );
             }).join('')
-          : '<div class="adm-row small">Koi order abhi nahi hai.</div>';
+          : '<div class="adm-row small">Koi order abhi nahi hai.</div>');
         return;
       }
 
@@ -365,7 +413,7 @@
       if (savedKey) {
         connectLive();
       } else {
-        loadDemo();
+        loadDemo(false);
       }
     })();
   </script>

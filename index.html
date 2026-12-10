@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FundedNest — Scale Up Your Trading | Up to $100K | 90% Reward Split</title>
-<link rel="icon" type="image/svg+xml" href="logo.svg?v=24">
-<link rel="stylesheet" href="style.css?v=24">
-<script src="auth.js?v=27"></script>
+<link rel="icon" type="image/svg+xml" href="logo.svg?v=28">
+<link rel="stylesheet" href="style.css?v=28">
+<script src="auth.js?v=28"></script>
 <script>if(window.FundedNestAuth&&FundedNestAuth.getCurrentUser()){window.location.replace('dashboard.html');}</script>
 </head>
 <body>
@@ -56,19 +56,33 @@
 </div>
 <p class="small">FundedNest operates as a trader evaluation platform using simulated accounts and virtual capital. Trading involves significant risk. Past performance is not indicative of future results. There is no guarantee that you will be funded or earn any rewards.<br><br>© 2026 FundedNest. All rights reserved. — Demo Template</p></footer>
 
-<div id="loginModal" class="modal"><div class="modal-box">
-<button class="close" onclick="hideLogin()">✕</button>
-<div style="text-align:center"><img src="logo.svg" alt="FundedNest" style="width:42px;height:42px;border-radius:12px;margin:0 auto 6px;display:block"><h3 id="authTitle">Welcome to FundedNest</h3><p class="small" style="color:#666">Email se account banao ya login karo</p></div>
-<div style="display:flex;background:#f3f0ff;border-radius:999px;padding:4px;margin:16px 0">
-<button id="tabLogin" onclick="switchAuth('login')" style="flex:1;padding:11px;border:none;border-radius:999px;background:#7c3aed;color:#fff;font-weight:700;cursor:pointer">Login</button>
-<button id="tabSignup" onclick="switchAuth('signup')" style="flex:1;padding:11px;border:none;border-radius:999px;background:transparent;color:#111;font-weight:700;cursor:pointer">Sign Up</button>
+<div id="loginModal" class="modal"><div class="modal-box auth-modal-box">
+<button type="button" class="close" onclick="hideLogin()">✕</button>
+<div style="text-align:center"><img src="logo.svg?v=28" alt="FundedNest" style="width:42px;height:42px;border-radius:12px;margin:0 auto 6px;display:block"><h3 id="authTitle">Welcome to FundedNest</h3><p id="authSub" class="small auth-sub">Email se account banao ya login karo</p></div>
+<div id="authSwitchWrap" class="auth-switch">
+<button type="button" id="tabLogin" class="auth-tab active" onclick="switchAuth('login')">Login</button>
+<button type="button" id="tabSignup" class="auth-tab" onclick="switchAuth('signup')">Sign Up</button>
 </div>
-<div id="signupFields" style="display:none"><div class="input">👤 <input id="authName" placeholder="Full Name"></div><div class="input">🎂 <span style="font-size:13px;color:#666;white-space:nowrap">Birthday:</span> <input id="authDob" type="date" aria-label="Birthday Date"></div></div>
-<div class="input">✉️ <input id="authEmail" type="email" placeholder="your@email.com"></div>
-<div class="input">🔒 <input id="authPass" type="password" placeholder="Password (min 6 chars)"></div>
+<div id="authMainFields">
+<div id="signupFields" style="display:none"><div class="input"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> <input id="authName" placeholder="Full Name" autocomplete="name"></div><div class="input"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> <span class="auth-sub" style="font-size:13px;white-space:nowrap;margin-top:0">Birthday:</span> <input id="authDob" type="date" aria-label="Birthday Date"></div></div>
+<div class="input"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg> <input id="authEmail" type="email" placeholder="your@email.com" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
+<div class="input"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> <input id="authPass" type="password" placeholder="Password (min 6 chars)" autocomplete="current-password"><button type="button" id="togglePassBtn" onclick="togglePassVisibility('authPass','togglePassBtn')">Show</button></div>
+<div id="forgotRow" style="text-align:right;margin:-4px 0 8px"><button type="button" class="auth-link" onclick="switchAuth('forgot')">Forgot Password?</button></div>
+</div>
+<div id="forgotFields" style="display:none;margin-top:14px">
+<div class="input"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg> <input id="forgotEmail" type="email" placeholder="Registered email daalo" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
+<div id="forgotOtpSection" style="display:none">
+<div class="input"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5.5 3.4 10.6 8 12 4.6-1.4 8-6.5 8-12V5l-8-3z"/></svg> <input id="forgotOtp" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit Email OTP" autocomplete="one-time-code"></div>
+<div class="input"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> <input id="forgotNewPass" type="password" placeholder="New Password (min 6 chars)" autocomplete="new-password"><button type="button" id="toggleForgotPassBtn" onclick="togglePassVisibility('forgotNewPass','toggleForgotPassBtn')">Show</button></div>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin:2px 0 8px">
+<button type="button" class="auth-link" onclick="switchAuth('login')">← Back to Login</button>
+<button type="button" id="resendOtpBtn" class="auth-link" style="display:none" onclick="resendForgotOtp()">Resend OTP</button>
+</div>
+</div>
 <p id="authMsg" class="small" style="color:#dc2626;min-height:18px;text-align:center"></p>
-<button id="authBtn" onclick="handleAuth()" style="width:100%;padding:14px;border:none;border-radius:12px;background:#ccff00;color:#000;font-weight:800;cursor:pointer;font-size:16px">Login →</button>
-<p class="small" style="text-align:center;margin-top:12px;color:#888">Demo Auth — data sirf is browser me save hota hai (localStorage)</p>
+<button type="button" id="authBtn" onclick="handleAuth()" style="width:100%;padding:14px;border:none;border-radius:12px;background:#ccff00;color:#000;font-weight:800;cursor:pointer;font-size:16px">Login →</button>
+<p class="small auth-sub" style="text-align:center;margin-top:12px">Secured by FundedNest Cloud Auth (Cloudflare D1)</p>
 </div></div>
 <div id="infoModal" class="modal" style="z-index:9999"><div class="modal-box">
 <button type="button" class="close" onclick="closeInfoModal()">✕</button>
@@ -76,4 +90,4 @@
 <div id="infoBody" style="color:#333;font-size:14px;line-height:1.65;margin-bottom:16px;max-height:55vh;overflow-y:auto;padding-right:4px"></div>
 <button type="button" id="infoActionBtn" style="width:100%;padding:14px;border:none;border-radius:12px;background:#ccff00;color:#000;font-weight:800;cursor:pointer;font-size:15px"></button>
 </div></div>
-<script src="programs-data.js?v=19"></script><script src="script.js?v=27"></script></body></html>
+<script src="programs-data.js?v=19"></script><script src="script.js?v=28"></script></body></html>

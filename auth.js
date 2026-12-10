@@ -74,6 +74,8 @@
   }
 
   function saveSession(token, user) {
+    removeRaw('fn-users');
+    removeRaw('fn-session');
     if (token) writeRaw(TOKEN_KEY, token);
     if (user) writeStorage(USER_KEY, user);
   }
@@ -140,6 +142,43 @@
       if (!data.ok) return { ok: false, error: data.error || 'Sign up failed.' };
       saveSession(data.token, data.user);
       return { ok: true, user: data.user };
+    } catch (e) {
+      return { ok: false, error: 'Network error — dubara try karo.' };
+    }
+  }
+
+  async function requestPasswordReset(email) {
+    const cleanEmail = normalizeEmail(email);
+    if (!isValidEmail(cleanEmail)) return { ok: false, error: 'Sahi email address daalo.' };
+
+    try {
+      const data = await apiFetch('/api/auth/forgot-password', {
+        method: 'POST',
+        body: { email: cleanEmail }
+      });
+      if (!data.ok) return { ok: false, error: data.error || 'OTP bhejne mein dikkat aayi.' };
+      return { ok: true, message: data.message || 'OTP email par bhej diya gaya hai.' };
+    } catch (e) {
+      return { ok: false, error: 'Network error — dubara try karo.' };
+    }
+  }
+
+  async function confirmPasswordReset({ email, otp, newPass }) {
+    const cleanEmail = normalizeEmail(email);
+    const cleanOtp = String(otp || '').trim();
+    const password = String(newPass || '');
+
+    if (!isValidEmail(cleanEmail)) return { ok: false, error: 'Sahi email address daalo.' };
+    if (!/^\d{6}$/.test(cleanOtp)) return { ok: false, error: '6-digit OTP sahi se daalo.' };
+    if (password.length < 6) return { ok: false, error: 'Naya password kam se kam 6 characters ka hona chahiye.' };
+
+    try {
+      const data = await apiFetch('/api/auth/reset-password', {
+        method: 'POST',
+        body: { email: cleanEmail, otp: cleanOtp, newPass: password }
+      });
+      if (!data.ok) return { ok: false, error: data.error || 'Password reset fail ho gaya.' };
+      return { ok: true, message: data.message || 'Password reset ho gaya!' };
     } catch (e) {
       return { ok: false, error: 'Network error — dubara try karo.' };
     }
@@ -570,6 +609,8 @@
     fetchDashboard,
     register,
     login,
+    requestPasswordReset,
+    confirmPasswordReset,
     logout,
     requireAuth,
     setSelectedPlan,

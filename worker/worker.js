@@ -3,6 +3,7 @@
  * Bindings required in Cloudflare Dashboard:
  *   - D1 Database binding: DB -> fundednest-db
  *   - Secret / Env variable: ADMIN_SECRET -> your strong admin password
+ *   - Optional Secret for Forgot Password Email OTP: RESEND_API_KEY (+ optional RESEND_FROM)
  */
 
 const CORS_HEADERS = {
@@ -54,6 +55,16 @@ async function hashPassword(password, saltHex) {
     256
   );
   return { salt: toHex(salt), hash: toHex(bits) };
+}
+
+async function sha256Hex(value) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(value)));
+  return toHex(digest);
+}
+
+function generateOtp() {
+  const num = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
+  return String(num).padStart(6, '0');
 }
 
 async function readJson(request) {
@@ -180,6 +191,128 @@ export default {
         if (!session) return json({ ok: false, error: 'Unauthorized' }, 401);
         const u = session.user;
         return json({ ok: true, user: { id: u.id, name: u.name, dob: u.dob, email: u.email, created: u.created_at } });
+      }
+
+      if (path === '/api/auth/forgot-password' && method === 'POST') {
+        const body = await readJson(request);
+        if (!body) return json({ ok: false, error: 'Invalid JSON body' }, 400);
+
+        const email = String(body.email || '').trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          return json({ ok: false, error: 'Sahi email address daalo.' }, 400);
+        }
+
+        const user = await env.DB.prepare('SELECT id, name FROM users WHERE email = ?').bind(email).first();
+        if (!user) {
+          return json({ ok: false, error: 'Is email se koi account nahi mila. Pehle Sign Up karo.' }, 404);
+        }
+
+        if (!env.RESEND_API_KEY) {
+          return json({
+            ok: false,
+            error: 'Email OTP service (RESEND_API_KEY) Cloudflare Worker mein configure nahi hai.'
+          }, 500);
+        }
+
+        const otp = generateOtp();
+        const salt = toHex(crypto.getRandomValues(new Uint8Array(16)));
+        const otpHash = salt + ':' + (await sha256Hex(salt + ':' + otp));
+        const now = Date.now();
+        const expiresAt = now + 10 * 60 * 1000;
+
+        await env.DB.prepare('DELETE FROM password_resets WHERE email = ?').bind(email).run();
+        await env.DB.prepare(
+          'INSERT INTO password_resets (email, otp_hash, expires_at, created_at) VALUES (?, ?, ?, ?)'
+        )
+          .bind(email, otpHash, expiresAt, now)
+          .run();
+
+        const fromAddress = env.RESEND_FROM || 'FundedNest <onboarding@resend.dev>';
+        const emailHtml =
+          `<div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px">` +
+          `<h2 style="margin:0 0 12px;color:#ccff00">FundedNest Password Reset</h2>` +
+          `<p style="margin:0 0 14px;color:#cbd5e1">Hi ${user.name}, aapka 6-digit password reset OTP code neeche diya gaya hai (10 minutes ke liye valid):</p>` +
+          `<div style="font-size:32px;font-weight:900;letter-spacing:8px;text-align:center;padding:16px;background:#1e293b;border-radius:12px;color:#ccff00">${otp}</div>` +
+          `<p style="margin:16px 0 0;font-size:12px;color:#94a3b8">Agar aapne ye request nahi ki hai toh is email ko ignore karein.</p>` +
+          `</div>`;
+
+        const mailRes = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: 'Bearer ' + env.RESEND_API_KEY,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            from: fromAddress,
+            to: [email],
+            subject: 'FundedNest Password Reset OTP: ' + otp,
+            html: emailHtml
+          })
+        });
+
+        const mailData = await mailRes.json().catch(() => ({}));
+        if (!mailRes.ok) {
+          await env.DB.prepare('DELETE FROM password_resets WHERE email = ?').bind(email).run();
+          return json({
+            ok: false,
+            error: mailData.message || 'OTP email bhejne mein error aaya. Resend settings check karein.'
+          }, 502);
+        }
+
+        return json({ ok: true, message: 'Aapke email par 6-digit OTP bhej diya gaya hai.' });
+      }
+
+      if (path === '/api/auth/reset-password' && method === 'POST') {
+        const body = await readJson(request);
+        if (!body) return json({ ok: false, error: 'Invalid JSON body' }, 400);
+
+        const email = String(body.email || '').trim().toLowerCase();
+        const otp = String(body.otp || '').trim();
+        const newPass = String(body.newPass || '');
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          return json({ ok: false, error: 'Sahi email address daalo.' }, 400);
+        }
+        if (!/^\d{6}$/.test(otp)) {
+          return json({ ok: false, error: '6-digit OTP sahi se daalo.' }, 400);
+        }
+        if (newPass.length < 6) {
+          return json({ ok: false, error: 'Naya password kam se kam 6 characters ka hona chahiye.' }, 400);
+        }
+
+        const resetRow = await env.DB.prepare(
+          'SELECT id, otp_hash, expires_at FROM password_resets WHERE email = ? ORDER BY id DESC LIMIT 1'
+        )
+          .bind(email)
+          .first();
+
+        if (!resetRow || resetRow.expires_at <= Date.now()) {
+          return json({ ok: false, error: 'OTP expire ho gaya hai ya invalid hai. Naya OTP mangwayein.' }, 400);
+        }
+
+        const parts = String(resetRow.otp_hash || '').split(':');
+        if (parts.length !== 2) {
+          return json({ ok: false, error: 'Invalid OTP record. Naya OTP mangwayein.' }, 400);
+        }
+
+        const expectedHash = await sha256Hex(parts[0] + ':' + otp);
+        if (!constantTimeEqual(expectedHash, parts[1])) {
+          return json({ ok: false, error: 'Galat OTP hai. Email mein aaya 6-digit code check karein.' }, 400);
+        }
+
+        const user = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
+        if (!user) {
+          return json({ ok: false, error: 'Account nahi mila.' }, 404);
+        }
+
+        const { salt, hash } = await hashPassword(newPass);
+        await env.DB.prepare('UPDATE users SET pass_hash = ?, pass_salt = ? WHERE id = ?')
+          .bind(hash, salt, user.id)
+          .run();
+        await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id).run();
+        await env.DB.prepare('DELETE FROM password_resets WHERE email = ?').bind(email).run();
+
+        return json({ ok: true, message: 'Password successfully reset ho gaya! Ab Login karein.' });
       }
 
       // ===== TRADER ORDERS, DASHBOARD & PAYOUTS =====

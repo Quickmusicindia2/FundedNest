@@ -708,6 +708,129 @@ body.light .footer-link svg {
   position: relative;
 }
 
+.auth-modal-box {
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.auth-modal-box .close {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+}
+
+.auth-sub {
+  color: #94a3b8;
+  margin-top: 4px;
+}
+
+.auth-switch {
+  display: flex;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  padding: 4px;
+  margin: 16px 0;
+}
+
+.auth-tab {
+  flex: 1;
+  padding: 11px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #cbd5e1;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-tab.active {
+  background: #7c3aed;
+  color: #fff;
+}
+
+.auth-modal-box .input {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #94a3b8;
+  margin: 12px 0;
+}
+
+.auth-modal-box .input input {
+  background: transparent;
+  color: #f8fafc;
+  font-size: 14px;
+  min-width: 0;
+}
+
+.auth-modal-box .input button {
+  color: #ccff00;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+body.light .auth-modal-box {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #e2e8f0;
+}
+
+body.light .auth-modal-box .close {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+body.light .auth-sub {
+  color: #64748b;
+}
+
+body.light .auth-switch {
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+}
+
+body.light .auth-tab {
+  color: #475569;
+}
+
+body.light .auth-tab.active {
+  background: #6d28d9;
+  color: #fff;
+}
+
+body.light .auth-modal-box .input {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #64748b;
+}
+
+body.light .auth-modal-box .input input {
+  color: #0f172a;
+}
+
+body.light .auth-modal-box .input button {
+  color: #6d28d9;
+}
+
+.auth-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #a78bfa;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-link:hover {
+  text-decoration: underline;
+}
+
+body.light .auth-link {
+  color: #6d28d9;
+}
+
 .close {
   position: absolute;
   right: 16px;
