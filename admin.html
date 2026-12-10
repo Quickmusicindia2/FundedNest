@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Admin Panel — FundedNest</title>
-  <link rel="icon" type="image/svg+xml" href="logo.svg?v=28">
-  <link rel="stylesheet" href="style.css?v=28">
+  <link rel="icon" type="image/svg+xml" href="logo.svg?v=29">
+  <link rel="stylesheet" href="style.css?v=29">
   <style>
     .adm-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
     .adm-stat{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:14px}
@@ -74,6 +74,7 @@
       <button type="button" class="adm-tab" onclick="switchTab('accounts', this)">Accounts</button>
       <button type="button" class="adm-tab" onclick="switchTab('payouts', this)">Payouts</button>
       <button type="button" class="adm-tab" onclick="switchTab('certs', this)">Certificates</button>
+      <button type="button" class="adm-tab" onclick="switchTab('wallets', this)">Wallets</button>
     </div>
 
     <div id="tabBody"></div>
@@ -86,7 +87,7 @@
     const DEMO_STORAGE_KEY = 'fn-admin-demo-v1';
     let mode = 'demo';
     let currentTab = 'orders';
-    let data = { users: [], orders: [], accounts: [], payouts: [], certificates: [] };
+    let data = { users: [], orders: [], accounts: [], payouts: [], certificates: [], addresses: { USDT: '', USDC: '' }, addressLocks: { USDT: false, USDC: false } };
 
     function defaultDemoData() {
       const now = Date.now();
@@ -183,7 +184,9 @@
           orders: res.orders || [],
           accounts: res.accounts || [],
           payouts: res.payouts || [],
-          certificates: res.certificates || []
+          certificates: res.certificates || [],
+          addresses: res.addresses || { USDT: '', USDC: '' },
+          addressLocks: res.addressLocks || { USDT: false, USDC: false }
         };
         setMsg('Live D1 Database connected ✅', true);
         renderAll();
@@ -294,6 +297,31 @@
       }
     }
 
+    async function saveCryptoAddresses() {
+      if (mode !== 'live') {
+        setMsg('Wallet addresses sirf Cloudflare Worker + D1 ke through save hote hain — upar ADMIN_SECRET daal kar Connect Live D1 dabao.', false);
+        return;
+      }
+      const usdtAddress = document.getElementById('walletUsdt') ? document.getElementById('walletUsdt').value.trim() : '';
+      const usdcAddress = document.getElementById('walletUsdc') ? document.getElementById('walletUsdc').value.trim() : '';
+      if (!usdtAddress && !usdcAddress) {
+        setMsg('Kam se kam ek BNB Chain wallet address daalo.', false);
+        return;
+      }
+      try {
+        const res = await apiCall('/api/admin/crypto-addresses', 'POST', {
+          usdtAddress: data.addressLocks && data.addressLocks.USDT ? '' : usdtAddress,
+          usdcAddress: data.addressLocks && data.addressLocks.USDC ? '' : usdcAddress
+        });
+        data.addresses = res.addresses || data.addresses;
+        data.addressLocks = res.addressLocks || data.addressLocks;
+        setMsg('Wallet addresses Cloudflare D1 mein safely save & lock ho gaye ✅', true);
+        renderTab();
+      } catch (err) {
+        setMsg(err.message, false);
+      }
+    }
+
     function switchTab(tab, btn) {
       currentTab = tab;
       document.querySelectorAll('.adm-tab').forEach(function (b) { b.classList.remove('active'); });
@@ -374,6 +402,33 @@
               );
             }).join('')
           : '<div class="adm-row small">Koi payout request nahi hai.</div>';
+        return;
+      }
+
+      if (currentTab === 'wallets') {
+        if (mode !== 'live') {
+          el.innerHTML =
+            '<div class="adm-row" style="border-color:rgba(234,179,8,.45);background:rgba(234,179,8,.08)">' +
+            '  <div class="small" style="color:#facc15;font-weight:700">🔒 Worker + D1 Required</div>' +
+            '  <div class="small" style="margin-top:6px">Security ke liye crypto wallet addresses sirf Cloudflare Worker aur D1 ke through hi load aur lock hote hain (is file mein koi address store nahi hai). Upar <b>ADMIN_SECRET</b> daal kar <b>Connect Live D1</b> dabayein.</div>' +
+            '</div>';
+          return;
+        }
+        const addrs = data.addresses || { USDT: '', USDC: '' };
+        const locks = data.addressLocks || { USDT: false, USDC: false };
+        const bothLocked = !!(locks.USDT && locks.USDC);
+        el.innerHTML =
+          '<div class="adm-row">' +
+          '  <div style="font-weight:700;font-size:14px;margin-bottom:6px">Crypto Deposit Addresses (BNB Chain)</div>' +
+          '  <div class="small" style="margin-bottom:12px">Ek baar address save karne ke baad woh Cloudflare D1 mein permanent lock ho jata hai taaki koi baad mein badal na sake.</div>' +
+          '  <div class="adm-row-top"><span class="small" style="font-weight:700">USDT (BNB Chain / BEP20)</span>' + (locks.USDT ? '<span class="adm-badge approved">🔒 Locked in D1</span>' : '<span class="adm-badge pending">Not Set</span>') + '</div>' +
+          '  <input id="walletUsdt" class="adm-inp" placeholder="0x... USDT BNB Chain wallet address" value="' + esc(addrs.USDT) + '"' + (locks.USDT ? ' readonly style="opacity:.75;cursor:not-allowed"' : '') + '>' +
+          '  <div class="adm-row-top"><span class="small" style="font-weight:700">USDC (BNB Chain / BEP20)</span>' + (locks.USDC ? '<span class="adm-badge approved">🔒 Locked in D1</span>' : '<span class="adm-badge pending">Not Set</span>') + '</div>' +
+          '  <input id="walletUsdc" class="adm-inp" placeholder="0x... USDC BNB Chain wallet address" value="' + esc(addrs.USDC) + '"' + (locks.USDC ? ' readonly style="opacity:.75;cursor:not-allowed"' : '') + '>' +
+          (bothLocked
+            ? '<div class="small" style="color:#22c55e;font-weight:700">✅ Dono addresses Cloudflare D1 mein safely locked hain.</div>'
+            : '<button type="button" class="adm-btn pri" onclick="saveCryptoAddresses()">Save &amp; Lock Addresses in D1 →</button>') +
+          '</div>';
         return;
       }
 

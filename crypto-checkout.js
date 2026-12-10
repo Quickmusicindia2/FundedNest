@@ -17,6 +17,11 @@
     '<path d="M18 11.2v1.6m0 10.4v1.6m2.5-9.5c0-1.1-.95-1.9-2.5-1.9-1.5 0-2.4.7-2.4 1.7 0 1.05.85 1.55 2.45 1.9 1.65.36 2.55.88 2.55 2.05 0 1.2-1.05 2.05-2.65 2.05-1.55 0-2.6-.75-2.75-1.95" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>' +
     '</svg>';
 
+  const BINANCE_SVG =
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
+    '<path d="M12 2 6.8 7.2l1.9 1.9L12 5.8l3.3 3.3 1.9-1.9L12 2zm-7.2 7.2L2.9 11.1 4.8 13l1.9-1.9-1.9-1.9zm14.4 0-1.9 1.9 1.9 1.9 1.9-1.9-1.9-1.9zM12 9.2 9.2 12 12 14.8 14.8 12 12 9.2zm-3.3 5.7-1.9 1.9L12 22l5.2-5.2-1.9-1.9-3.3 3.3-3.3-3.3z"/>' +
+    '</svg>';
+
   const STABLECOINS = {
     USDT: {
       label: 'Pay with USDT',
@@ -63,8 +68,24 @@
       country: 'India'
     },
     coin: 'USDT',
-    network: ''
+    network: '',
+    addresses: { USDT: '', USDC: '' }
   };
+
+  async function fetchCryptoAddresses() {
+    try {
+      const data = global.FundedNestAuth && global.FundedNestAuth.apiFetch
+        ? await global.FundedNestAuth.apiFetch('/api/crypto-addresses', { method: 'GET' })
+        : await (await global.fetch('https://fundednest.fundednestsupport.workers.dev/api/crypto-addresses')).json();
+      if (data && data.ok && data.addresses) {
+        state.addresses = {
+          USDT: String(data.addresses.USDT || '').trim(),
+          USDC: String(data.addresses.USDC || '').trim()
+        };
+      }
+    } catch (e) {}
+    return state.addresses;
+  }
 
   function esc(v) {
     return String(v || '').replace(/[&<>"']/g, function (ch) {
@@ -326,8 +347,8 @@
         '<button type="button" class="cr-net-row" data-net="' + net + '">' +
         meta.svg +
         '  <div class="cr-net-info">' +
-        '    <b>' + net + '</b>' +
-        '    <span>' + state.coin + ' on ' + net + '</span>' +
+        '    <b>Binance • ' + net + '</b>' +
+        '    <span>' + state.coin + ' (' + net + ') • Pay via Binance</span>' +
         '  </div>' +
         '  <span class="cr-arrow">→</span>' +
         '</button>'
@@ -356,6 +377,7 @@
         errEl.textContent = '';
 
         let orderId = null;
+        await fetchCryptoAddresses();
         if (global.FundedNestAuth && global.FundedNestAuth.apiFetch) {
           try {
             const user = global.FundedNestAuth.getCurrentUser();
@@ -392,6 +414,7 @@
     const total = getTotalFee();
     const sub = 'FundedNest • ' + state.prog + ' • $' + total;
     const fullName = (state.billing.firstName + ' ' + state.billing.lastName).trim();
+    const walletAddr = (state.addresses && state.addresses[state.coin]) || '';
 
     box.innerHTML =
       headerHtml('Pay with crypto', sub) +
@@ -405,6 +428,12 @@
       '  <div style="font-size:18px;font-weight:800;margin-top:8px">$' + total + ' ' + state.coin + '</div>' +
       '  <div class="cr-muted" style="font-size:12px">Network: ' + state.network + (orderId ? ' • Order #' + esc(orderId) : '') + '</div>' +
       '</div>' +
+      '<div class="cr-addr-card">' +
+      '  <div class="cr-addr-label">' + state.coin + ' (' + esc(state.network) + ' / BEP20) DEPOSIT ADDRESS</div>' +
+      (walletAddr
+        ? '  <div class="cr-addr-row"><span id="crWalletAddr" class="cr-addr-val">' + esc(walletAddr) + '</span><button type="button" id="crCopyAddrBtn" class="cr-copy-btn">Copy</button></div>'
+        : '  <div class="cr-muted" style="font-size:12px">Wallet address abhi Admin Panel se set nahi hua hai.</div>') +
+      '</div>' +
       '<div class="cr-summary-list">' +
       '  <div><span>Program</span><b>' + state.prog + ' ($' + Number(state.amt).toLocaleString() + ')</b></div>' +
       '  <div><span>Platform</span><b>' + state.plat + '</b></div>' +
@@ -412,15 +441,54 @@
       '  <div><span>Billing</span><b>' + esc(fullName) + ' • ' + esc(state.billing.country) + '</b></div>' +
       '  <div><span>Status</span><b style="color:#facc15">' + (orderId ? 'Submitted • Pending Admin Approval' : 'Preview Saved') + '</b></div>' +
       '</div>' +
-      '<p class="cr-muted" style="font-size:12px;text-align:center;margin:12px 0">' +
+      (walletAddr
+        ? '<button type="button" id="crBinanceBtn" class="cr-binance-btn">' + BINANCE_SVG + '<span>Open Binance &amp; Pay →</span></button>'
+        : '') +
+      '<p id="crPayHint" class="cr-muted" style="font-size:12px;text-align:center;margin:10px 0">' +
       (orderId
-        ? 'Aapka order #' + esc(orderId) + ' D1 database mein save ho gaya hai. Admin approve karne ke baad aapka funded account Dashboard par active ho jayega.'
-        : 'Order preview save ho gaya hai.') +
+        ? 'Aapka order #' + esc(orderId) + ' D1 database mein save ho gaya hai. Address copy karke Binance se $' + total + ' ' + state.coin + ' (' + esc(state.network) + ') bhejein.'
+        : 'Address copy karke Binance se payment bhejein.') +
       '</p>' +
       '<button type="button" id="crDoneBtn" class="purple-btn">Back to Dashboard →</button>';
 
     bindClose(box);
     box.querySelector('#crConfBack').addEventListener('click', renderNetworks);
+
+    async function copyWalletAddress() {
+      if (!walletAddr) return;
+      const copyBtn = box.querySelector('#crCopyAddrBtn');
+      try {
+        if (global.navigator && global.navigator.clipboard && global.navigator.clipboard.writeText) {
+          await global.navigator.clipboard.writeText(walletAddr);
+        }
+      } catch (e) {}
+      if (copyBtn) {
+        copyBtn.textContent = 'Copied ✓';
+        setTimeout(function () { copyBtn.textContent = 'Copy'; }, 2000);
+      }
+    }
+
+    const copyBtnEl = box.querySelector('#crCopyAddrBtn');
+    if (copyBtnEl) copyBtnEl.addEventListener('click', copyWalletAddress);
+
+    const binanceBtnEl = box.querySelector('#crBinanceBtn');
+    if (binanceBtnEl) {
+      binanceBtnEl.addEventListener('click', async function () {
+        await copyWalletAddress();
+        const hintEl = box.querySelector('#crPayHint');
+        if (hintEl) {
+          hintEl.style.color = '#22c55e';
+          hintEl.textContent = state.coin + ' address copy ho gaya! Binance app khul raha hai — Send/Withdraw mein paste karke ' + state.network + ' par bhejein.';
+        }
+        global.location.href = 'bnc://app.binance.com';
+        setTimeout(function () {
+          if (global.document && global.document.visibilityState === 'visible') {
+            global.open('https://app.binance.com', '_blank', 'noopener');
+          }
+        }, 1200);
+      });
+    }
+
     box.querySelector('#crDoneBtn').addEventListener('click', function () {
       close();
       global.location.href = 'dashboard.html';
@@ -444,6 +512,7 @@
       }
     }
 
+    fetchCryptoAddresses();
     const modal = ensureModal();
     renderBefore();
     modal.classList.add('show');

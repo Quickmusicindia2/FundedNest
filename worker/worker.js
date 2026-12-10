@@ -158,6 +158,20 @@ async function getSessionUser(request, env) {
   return row ? { token, user: row } : null;
 }
 
+async function getCryptoAddresses(env) {
+  const rows = await env.DB.prepare(
+    "SELECT key, value FROM settings WHERE key IN ('usdt_bnb_address', 'usdc_bnb_address')"
+  ).all();
+  const map = {};
+  (rows.results || []).forEach((r) => {
+    map[r.key] = String(r.value || '').trim();
+  });
+  return {
+    USDT: map.usdt_bnb_address || '',
+    USDC: map.usdc_bnb_address || ''
+  };
+}
+
 function isAdmin(request, env) {
   const secret = env.ADMIN_SECRET || '';
   if (!secret) return false;
@@ -358,6 +372,15 @@ export default {
       }
 
       // ===== TRADER ORDERS, DASHBOARD & PAYOUTS =====
+      if (path === '/api/crypto-addresses' && method === 'GET') {
+        const addresses = await getCryptoAddresses(env);
+        return json({
+          ok: true,
+          addresses,
+          locked: { USDT: !!addresses.USDT, USDC: !!addresses.USDC }
+        });
+      }
+
       if (path === '/api/orders' && method === 'POST') {
         const body = await readJson(request);
         if (!body) return json({ ok: false, error: 'Invalid JSON body' }, 400);
@@ -444,12 +467,13 @@ export default {
         }
 
         if (path === '/api/admin/overview' && method === 'GET') {
-          const [users, orders, accounts, payouts, certificates] = await Promise.all([
+          const [users, orders, accounts, payouts, certificates, addresses] = await Promise.all([
             env.DB.prepare('SELECT id, name, dob, email, created_at FROM users ORDER BY id DESC').all(),
             env.DB.prepare('SELECT * FROM orders ORDER BY id DESC').all(),
             env.DB.prepare('SELECT a.*, u.name AS trader_name, u.email AS trader_email FROM accounts a JOIN users u ON u.id = a.user_id ORDER BY a.id DESC').all(),
             env.DB.prepare('SELECT p.*, u.name AS trader_name, u.email AS trader_email FROM payouts p JOIN users u ON u.id = p.user_id ORDER BY p.id DESC').all(),
-            env.DB.prepare('SELECT c.*, u.name AS trader_name, u.email AS trader_email FROM certificates c JOIN users u ON u.id = c.user_id ORDER BY c.id DESC').all()
+            env.DB.prepare('SELECT c.*, u.name AS trader_name, u.email AS trader_email FROM certificates c JOIN users u ON u.id = c.user_id ORDER BY c.id DESC').all(),
+            getCryptoAddresses(env)
           ]);
           return json({
             ok: true,
@@ -457,7 +481,67 @@ export default {
             orders: orders.results || [],
             accounts: accounts.results || [],
             payouts: payouts.results || [],
-            certificates: certificates.results || []
+            certificates: certificates.results || [],
+            addresses,
+            addressLocks: { USDT: !!addresses.USDT, USDC: !!addresses.USDC }
+          });
+        }
+
+        if (path === '/api/admin/crypto-addresses' && method === 'POST') {
+          const body = await readJson(request);
+          if (!body) return json({ ok: false, error: 'Invalid JSON body' }, 400);
+
+          const nextUsdt = String(body.usdtAddress || '').trim();
+          const nextUsdc = String(body.usdcAddress || '').trim();
+          const current = await getCryptoAddresses(env);
+
+          if (current.USDT && nextUsdt && nextUsdt !== current.USDT) {
+            return json({
+              ok: false,
+              error: 'USDT (BNB Chain) address pehle se D1 mein locked hai — security ke liye badla nahi ja sakta.'
+            }, 403);
+          }
+          if (current.USDC && nextUsdc && nextUsdc !== current.USDC) {
+            return json({
+              ok: false,
+              error: 'USDC (BNB Chain) address pehle se D1 mein locked hai — security ke liye badla nahi ja sakta.'
+            }, 403);
+          }
+
+          if (!current.USDT && !nextUsdt && !current.USDC && !nextUsdc) {
+            return json({ ok: false, error: 'Kam se kam ek valid wallet address daalo.' }, 400);
+          }
+
+          const isValidWallet = (addr) => addr.length >= 20 && addr.length <= 128 && !/\s/.test(addr);
+          const now = Date.now();
+
+          if (!current.USDT && nextUsdt) {
+            if (!isValidWallet(nextUsdt)) {
+              return json({ ok: false, error: 'Sahi USDT (BNB Chain) wallet address daalo.' }, 400);
+            }
+            await env.DB.prepare(
+              'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at'
+            )
+              .bind('usdt_bnb_address', nextUsdt, now)
+              .run();
+          }
+
+          if (!current.USDC && nextUsdc) {
+            if (!isValidWallet(nextUsdc)) {
+              return json({ ok: false, error: 'Sahi USDC (BNB Chain) wallet address daalo.' }, 400);
+            }
+            await env.DB.prepare(
+              'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at'
+            )
+              .bind('usdc_bnb_address', nextUsdc, now)
+              .run();
+          }
+
+          const updated = await getCryptoAddresses(env);
+          return json({
+            ok: true,
+            addresses: updated,
+            addressLocks: { USDT: !!updated.USDT, USDC: !!updated.USDC }
           });
         }
 

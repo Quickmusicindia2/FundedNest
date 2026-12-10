@@ -1515,6 +1515,84 @@ body.light .cr-apply-btn.applied {
   color: #15803d;
 }
 
+.cr-addr-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.cr-addr-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: #94a3b8;
+  letter-spacing: 0.7px;
+  margin-bottom: 6px;
+}
+
+.cr-addr-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cr-addr-val {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: #f8fafc;
+  word-break: break-all;
+  line-height: 1.4;
+}
+
+.cr-copy-btn {
+  flex-shrink: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(204, 255, 0, 0.4);
+  background: rgba(204, 255, 0, 0.12);
+  color: #ccff00;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cr-binance-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 14px;
+  margin-top: 12px;
+  border: none;
+  border-radius: 12px;
+  background: #f0b90b;
+  color: #0b0e11;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+body.light .cr-addr-card {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+body.light .cr-addr-val {
+  color: #0f172a;
+}
+
+body.light .cr-copy-btn {
+  background: #ede9fe;
+  border-color: #8b5cf6;
+  color: #5b21b6;
+}
+
 @media (min-width: 700px) {
   .hero h1 {
     font-size: 84px;
