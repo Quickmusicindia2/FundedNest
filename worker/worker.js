@@ -428,12 +428,45 @@ export default {
         });
       }
 
+      if (path === '/api/billing' && method === 'GET') {
+        const session = await getSessionUser(request, env);
+        if (!session) return json({ ok: false, error: 'Unauthorized' }, 401);
+        if (session.banned) return json({ ok: false, banned: true, error: 'Aapka account ban kar diya gaya hai.' }, 403);
+        const row = await env.DB.prepare('SELECT billing_json, locked_wallet FROM users WHERE id = ?')
+          .bind(session.user.id)
+          .first();
+        let billing = null;
+        try {
+          const parsed = row && row.billing_json ? JSON.parse(row.billing_json) : null;
+          if (parsed && (parsed.street || parsed.phone || parsed.firstName)) billing = parsed;
+        } catch {}
+        return json({
+          ok: true,
+          uid: formatUid(session.user.id),
+          billing,
+          billingLocked: !!billing,
+          lockedWallet: (row && row.locked_wallet) || ''
+        });
+      }
+
       if (path === '/api/billing' && method === 'POST') {
         const session = await getSessionUser(request, env);
         if (!session) return json({ ok: false, error: 'Unauthorized' }, 401);
         if (session.banned) return json({ ok: false, banned: true, error: 'Aapka account ban kar diya gaya hai.' }, 403);
         const body = await readJson(request);
         if (!body) return json({ ok: false, error: 'Invalid JSON body' }, 400);
+
+        const existing = await env.DB.prepare('SELECT billing_json FROM users WHERE id = ?')
+          .bind(session.user.id)
+          .first();
+        if (existing && existing.billing_json) {
+          try {
+            const prev = JSON.parse(existing.billing_json);
+            if (prev && (prev.street || prev.phone || prev.firstName)) {
+              return json({ ok: true, uid: formatUid(session.user.id), billing: prev, locked: true });
+            }
+          } catch {}
+        }
 
         const billingJson = JSON.stringify({
           firstName: String(body.firstName || '').trim(),
@@ -451,7 +484,7 @@ export default {
           .bind(billingJson, session.user.id)
           .run();
 
-        return json({ ok: true, uid: formatUid(session.user.id) });
+        return json({ ok: true, uid: formatUid(session.user.id), locked: true });
       }
 
       if (path === '/api/orders' && method === 'POST') {
@@ -465,18 +498,30 @@ export default {
         const email = String((session && session.user.email) || body.email || '').trim().toLowerCase();
         const traderName = String((session && session.user.name) || body.traderName || '').trim();
         if (!email || !traderName) return json({ ok: false, error: 'Trader name and email required.' }, 400);
-        const maybeBanned = await env.DB.prepare('SELECT banned FROM users WHERE email = ?').bind(email).first();
-        if (maybeBanned && Number(maybeBanned.banned) === 1) {
+        const userRow = await env.DB.prepare('SELECT id, banned, billing_json FROM users WHERE email = ?').bind(email).first();
+        if (userRow && Number(userRow.banned) === 1) {
           return json({ ok: false, banned: true, error: 'Ye account ban kar diya gaya hai.' }, 403);
         }
 
         const now = Date.now();
-        const billingJson = JSON.stringify(body.billing || {});
+        let lockedBillingJson = null;
+        if (userRow && userRow.billing_json) {
+          try {
+            const prev = JSON.parse(userRow.billing_json);
+            if (prev && (prev.street || prev.phone || prev.firstName)) {
+              lockedBillingJson = userRow.billing_json;
+            }
+          } catch {}
+        }
+        const incomingBillingJson = JSON.stringify(body.billing || {});
+        const finalBillingJson = lockedBillingJson || incomingBillingJson;
+        const targetUid = session ? session.user.id : (userRow ? userRow.id : null);
+
         const ins = await env.DB.prepare(
           'INSERT INTO orders (user_id, email, trader_name, prog, amt, platform, base_fee, coupon, discount, total_fee, coin, network, billing_json, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         )
           .bind(
-            session ? session.user.id : null,
+            targetUid,
             email,
             traderName,
             String(body.prog || 'Instant'),
@@ -488,15 +533,15 @@ export default {
             Number(body.totalFee || 44.1),
             String(body.coin || 'USDT'),
             String(body.network || 'BNB Chain'),
-            billingJson,
+            finalBillingJson,
             'pending',
             now
           )
           .run();
 
-        if (session && body.billing && body.billing.street) {
+        if (targetUid && !lockedBillingJson && body.billing && body.billing.street) {
           await env.DB.prepare('UPDATE users SET billing_json = ? WHERE id = ?')
-            .bind(billingJson, session.user.id)
+            .bind(incomingBillingJson, targetUid)
             .run();
         }
 
@@ -509,11 +554,12 @@ export default {
         if (session.banned) return json({ ok: false, banned: true, error: 'Aapka account ban kar diya gaya hai.' }, 403);
 
         const uid = session.user.id;
-        const [accounts, orders, payouts, certificates] = await Promise.all([
+        const [accounts, orders, payouts, certificates, uExtra] = await Promise.all([
           env.DB.prepare('SELECT * FROM accounts WHERE user_id = ? ORDER BY id DESC').bind(uid).all(),
           env.DB.prepare('SELECT id, prog, amt, platform, total_fee, coin, network, status, created_at FROM orders WHERE user_id = ? ORDER BY id DESC').bind(uid).all(),
           env.DB.prepare('SELECT * FROM payouts WHERE user_id = ? ORDER BY id DESC').bind(uid).all(),
-          env.DB.prepare('SELECT * FROM certificates WHERE user_id = ? ORDER BY id DESC').bind(uid).all()
+          env.DB.prepare('SELECT * FROM certificates WHERE user_id = ? ORDER BY id DESC').bind(uid).all(),
+          env.DB.prepare('SELECT locked_wallet FROM users WHERE id = ?').bind(uid).first()
         ]);
 
         return json({
@@ -521,7 +567,8 @@ export default {
           accounts: accounts.results || [],
           orders: orders.results || [],
           payouts: payouts.results || [],
-          certificates: certificates.results || []
+          certificates: certificates.results || [],
+          lockedWallet: (uExtra && uExtra.locked_wallet) || ''
         });
       }
 
@@ -538,12 +585,27 @@ export default {
         const methodName = coin === 'USDT' || coin === 'USDC'
           ? coin + ' (BNB Chain)'
           : String(body.method || 'USDT (BNB Chain)').trim();
-        const wallet = String(body.wallet || '').trim();
+        let wallet = String(body.wallet || '').trim();
 
         if (!recipientName) return json({ ok: false, error: 'Apna poora naam daalo.' }, 400);
         if (amount <= 0) return json({ ok: false, error: 'Withdrawal amount $0 se zyada hona chahiye.' }, 400);
-        if (wallet.length < 20 || wallet.length > 128 || /\s/.test(wallet)) {
-          return json({ ok: false, error: 'Sahi BNB Chain (BEP20) wallet address daalo.' }, 400);
+
+        const userWalletRow = await env.DB.prepare('SELECT locked_wallet FROM users WHERE id = ?')
+          .bind(session.user.id)
+          .first();
+        const lockedWallet = (userWalletRow && userWalletRow.locked_wallet) || '';
+        if (lockedWallet) {
+          if (wallet && wallet.toLowerCase() !== lockedWallet.toLowerCase()) {
+            return json({
+              ok: false,
+              error: 'UID #' + formatUid(session.user.id) + ' ka BNB Chain address pehle se locked hai (' + lockedWallet + ').'
+            }, 403);
+          }
+          wallet = lockedWallet;
+        } else {
+          if (wallet.length < 20 || wallet.length > 128 || /\s/.test(wallet)) {
+            return json({ ok: false, error: 'Sahi BNB Chain (BEP20) wallet address daalo.' }, 400);
+          }
         }
 
         const activeAcc = await env.DB.prepare(
@@ -555,6 +617,12 @@ export default {
           return json({ ok: false, error: 'Withdrawal request ke liye active funded account hona zaroori hai.' }, 400);
         }
 
+        if (!lockedWallet) {
+          await env.DB.prepare('UPDATE users SET locked_wallet = ? WHERE id = ?')
+            .bind(wallet, session.user.id)
+            .run();
+        }
+
         const accountId = body.accountId ? Number(body.accountId) : activeAcc.id;
         const ins = await env.DB.prepare(
           'INSERT INTO payouts (user_id, account_id, recipient_name, amount, method, wallet_address, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
@@ -562,7 +630,7 @@ export default {
           .bind(session.user.id, accountId, recipientName, amount, methodName, wallet, 'pending', Date.now())
           .run();
 
-        return json({ ok: true, payoutId: ins.meta.last_row_id, status: 'pending' });
+        return json({ ok: true, payoutId: ins.meta.last_row_id, status: 'pending', lockedWallet: wallet });
       }
 
       // ===== ADMIN API (Protected by ADMIN_SECRET) =====
@@ -577,7 +645,7 @@ export default {
         if (path === '/api/admin/overview' && method === 'GET') {
           await pruneOldOrdersAndPayouts(env);
           const [users, orders, accounts, payouts, certificates, addresses, programsConfig] = await Promise.all([
-            env.DB.prepare('SELECT id, (999 + id) AS uid, name, dob, email, billing_json, banned, ban_reason, created_at FROM users ORDER BY id DESC').all(),
+            env.DB.prepare('SELECT id, (999 + id) AS uid, name, dob, email, billing_json, locked_wallet, banned, ban_reason, created_at FROM users ORDER BY id DESC').all(),
             env.DB.prepare('SELECT o.*, (999 + COALESCE(o.user_id, u.id)) AS user_uid FROM orders o LEFT JOIN users u ON u.id = o.user_id OR LOWER(u.email) = LOWER(o.email) ORDER BY o.id DESC').all(),
             env.DB.prepare('SELECT a.*, u.name AS trader_name, u.email AS trader_email, (999 + u.id) AS user_uid FROM accounts a JOIN users u ON u.id = a.user_id ORDER BY a.id DESC').all(),
             env.DB.prepare('SELECT p.*, u.name AS trader_name, u.email AS trader_email, (999 + u.id) AS user_uid FROM payouts p JOIN users u ON u.id = p.user_id ORDER BY p.id DESC').all(),

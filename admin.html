@@ -523,6 +523,7 @@
                 '<div class="adm-row">' +
                 '  <div class="adm-row-top"><b>' + esc(u.name) + '</b><div><span class="adm-badge approved">UID #' + esc(uidNum) + '</span> ' + (isBanned ? '<span class="adm-badge rejected">BANNED</span>' : '') + '</div></div>' +
                 '  <div class="small">' + esc(u.email) + ' • DOB: ' + esc(u.dob) + '</div>' +
+                (u.locked_wallet ? '<div class="small" style="word-break:break-all;margin-top:4px">🔒 Locked BNB Wallet: <b>' + esc(u.locked_wallet) + '</b></div>' : '') +
                 (isBanned && u.ban_reason ? '<div class="small" style="color:#f87171;margin-top:4px">Reason: ' + esc(u.ban_reason) + '</div>' : '') +
                 '  <div class="adm-actions">' +
                 (isBanned

@@ -609,6 +609,8 @@
           if (activeAcc) {
             const usdtSvg = '<svg width="20" height="20" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="#26A17B"/><path d="M12.5 12h11v2.3h-4.2v1.9c2.7.15 4.7.72 4.7 1.4 0 .68-2 1.25-4.7 1.4v4.5h-2.6V19c-2.7-.15-4.7-.72-4.7-1.4 0-.68 2-1.25 4.7-1.4v-1.9H12.5V12z" fill="#fff"/></svg>';
             const usdcSvg = '<svg width="20" height="20" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="#2775CA"/><path d="M18 11.2v1.6m0 10.4v1.6m2.5-9.5c0-1.1-.95-1.9-2.5-1.9-1.5 0-2.4.7-2.4 1.7 0 1.05.85 1.55 2.45 1.9 1.65.36 2.55.88 2.55 2.05 0 1.2-1.05 2.05-2.65 2.05-1.55 0-2.6-.75-2.75-1.95" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>';
+            const lockedWallet = String(dash.lockedWallet || '').trim();
+            const uidLabel = user.uid || (user.id ? 999 + Number(user.id) : 1000);
 
             box.innerHTML =
               '<div class="fn-field"><label for="wdName">YOUR FULL NAME *</label><input id="wdName" type="text" placeholder="Apna naam daalo" value="' + escHtml(user.name) + '"></div>' +
@@ -618,7 +620,7 @@
               '  <button type="button" class="fn-coin-opt active" data-wd-coin="USDT">' + usdtSvg + '<span>USDT (BNB)</span></button>' +
               '  <button type="button" class="fn-coin-opt" data-wd-coin="USDC">' + usdcSvg + '<span>USDC (BNB)</span></button>' +
               '</div></div>' +
-              '<div class="fn-field"><label for="wdWallet">BNB CHAIN WALLET ADDRESS (BEP20) *</label><input id="wdWallet" type="text" placeholder="0x... apna BNB Chain address daalo" autocapitalize="none" spellcheck="false"></div>' +
+              '<div class="fn-field"><label for="wdWallet">BNB CHAIN WALLET ADDRESS (BEP20) *' + (lockedWallet ? ' 🔒 UID #' + escHtml(uidLabel) + ' LOCKED' : '') + '</label><input id="wdWallet" type="text" placeholder="0x... apna BNB Chain address daalo" autocapitalize="none" spellcheck="false" value="' + escHtml(lockedWallet) + '"' + (lockedWallet ? ' readonly style="opacity:.78;cursor:not-allowed"' : '') + '></div>' +
               '<p id="wdFormMsg" class="small" style="min-height:18px;text-align:center;margin:6px 0"></p>' +
               '<button type="button" id="wdSubmitBtn" style="width:100%;padding:13px;border:none;border-radius:12px;background:#ccff00;color:#000;font-weight:800;cursor:pointer;font-size:15px">Submit Payout Request →</button>';
 

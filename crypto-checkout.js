@@ -69,8 +69,26 @@
     },
     coin: 'USDT',
     network: '',
+    billingLocked: false,
+    userUid: null,
     addresses: { USDT: '', USDC: '' }
   };
+
+  async function fetchUserBilling() {
+    if (!global.FundedNestAuth || !global.FundedNestAuth.getToken || !global.FundedNestAuth.getToken()) {
+      return;
+    }
+    try {
+      const data = await global.FundedNestAuth.apiFetch('/api/billing', { method: 'GET' });
+      if (data && data.ok) {
+        state.userUid = data.uid || null;
+        if (data.billingLocked && data.billing) {
+          state.billing = Object.assign({}, state.billing, data.billing);
+          state.billingLocked = true;
+        }
+      }
+    } catch (e) {}
+  }
 
   async function fetchCryptoAddresses() {
     try {
@@ -243,12 +261,14 @@
     const box = ensureModal().querySelector('#cryptoModalBox');
     const sub = 'FundedNest • ' + state.prog + ' • $' + getTotalFee();
     const b = state.billing;
+    const locked = !!state.billingLocked;
+    const roAttr = locked ? ' readonly style="opacity:.78;cursor:not-allowed"' : '';
 
     function field(id, label, req, val, type) {
       return (
         '<div class="cr-field">' +
         '  <label for="' + id + '">' + label + (req ? ' *' : '') + '</label>' +
-        '  <input id="' + id + '" type="' + (type || 'text') + '" value="' + esc(val) + '">' +
+        '  <input id="' + id + '" type="' + (type || 'text') + '" value="' + esc(val) + '"' + roAttr + '>' +
         '</div>'
       );
     }
@@ -262,6 +282,9 @@
       '<div class="cr-divider"></div>' +
       '<div class="cr-scroll">' +
       '  <div class="cr-section-kicker">BILLING DETAILS</div>' +
+      (locked
+        ? '<p class="cr-muted" style="font-size:12px;color:#22c55e;margin-bottom:10px;font-weight:700">🔒 UID #' + esc(state.userUid || '') + ' Billing Details Locked (Same as your first order)</p>'
+        : '') +
       field('crFirst', 'First name', true, b.firstName) +
       field('crLast', 'Last name', true, b.lastName) +
       field('crPhone', 'Phone number', true, b.phone, 'tel') +
@@ -272,7 +295,7 @@
       field('crPostal', 'Postal code', true, b.postal) +
       '  <div class="cr-field">' +
       '    <label for="crCountry">Country *</label>' +
-      '    <select id="crCountry">' + countryOpts + '</select>' +
+      '    <select id="crCountry"' + (locked ? ' disabled style="opacity:.78;cursor:not-allowed"' : '') + '>' + countryOpts + '</select>' +
       '  </div>' +
       '  <p class="cr-muted" style="font-size:12px;margin:10px 0 4px">We collect this for your account records. Crypto is sent on the next screen.</p>' +
       '</div>' +
@@ -301,8 +324,10 @@
         box.querySelector('#crBillErr').textContent = 'Please fill all required (*) billing fields.';
         return;
       }
-      if (global.FundedNestAuth && global.FundedNestAuth.apiFetch && global.FundedNestAuth.getToken && global.FundedNestAuth.getToken()) {
-        global.FundedNestAuth.apiFetch('/api/billing', { method: 'POST', body: next }).catch(function () {});
+      if (!state.billingLocked && global.FundedNestAuth && global.FundedNestAuth.apiFetch && global.FundedNestAuth.getToken && global.FundedNestAuth.getToken()) {
+        global.FundedNestAuth.apiFetch('/api/billing', { method: 'POST', body: next })
+          .then(function (r) { if (r && r.ok) state.billingLocked = true; })
+          .catch(function () {});
       }
       renderStablecoins();
     });
@@ -516,6 +541,7 @@
     }
 
     fetchCryptoAddresses();
+    fetchUserBilling();
     const modal = ensureModal();
     renderBefore();
     modal.classList.add('show');
