@@ -21,12 +21,12 @@
     USDT: {
       label: 'Pay with USDT',
       svg: USDT_SVG,
-      networks: ['Tron', 'Solana', 'Ethereum', 'Base', 'BNB Chain']
+      networks: ['BNB Chain']
     },
     USDC: {
       label: 'Pay with USDC',
       svg: USDC_SVG,
-      networks: ['Solana', 'Ethereum', 'Arbitrum', 'Base', 'Polygon', 'BNB Chain']
+      networks: ['BNB Chain']
     }
   };
 
@@ -296,12 +296,12 @@
       '  <button type="button" class="cr-coin-card" data-coin="USDT">' +
       STABLECOINS.USDT.svg +
       '    <b>Pay with USDT</b>' +
-      '    <span>5 networks</span>' +
+      '    <span>BNB Chain</span>' +
       '  </button>' +
       '  <button type="button" class="cr-coin-card" data-coin="USDC">' +
       STABLECOINS.USDC.svg +
       '    <b>Pay with USDC</b>' +
-      '    <span>6 networks</span>' +
+      '    <span>BNB Chain</span>' +
       '  </button>' +
       '</div>' +
       '<button type="button" id="crCoinBack" class="cr-back-btn" style="margin-top:16px">← Back to Billing</button>';
