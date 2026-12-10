@@ -61,8 +61,8 @@
     </div>
   </section>
 
-  <script src="programs-data.js?v=19"></script>
-  <script src="auth.js?v=30"></script>
+  <script src="programs-data.js?v=31"></script>
+  <script src="auth.js?v=31"></script>
   <script src="crypto-checkout.js?v=30"></script>
   <script>
     const PROGRAMS = window.FUNDEDNEST_PROGRAMS;
@@ -95,17 +95,26 @@
       selProg = p;
       setActiveGroup('progBtns', el);
       renderProgramSummary();
+      if (window.loadLiveFundedNestPrograms) {
+        window.loadLiveFundedNestPrograms(function () { renderProgramSummary(); });
+      }
     }
 
     function pickAmt(v) {
       selAmt = v;
       renderProgramSummary();
+      if (window.loadLiveFundedNestPrograms) {
+        window.loadLiveFundedNestPrograms(function () { renderProgramSummary(); });
+      }
     }
 
     function pickPlat(plat, el) {
       selPlat = plat;
       setActiveGroup('platBtns', el);
       renderProgramSummary();
+      if (window.loadLiveFundedNestPrograms) {
+        window.loadLiveFundedNestPrograms(function () { renderProgramSummary(); });
+      }
     }
 
     function renderProgramSummary() {
@@ -162,6 +171,9 @@
         if (progBtn) setActiveGroup('progBtns', progBtn);
       }
       renderProgramSummary();
+      if (window.loadLiveFundedNestPrograms) {
+        window.loadLiveFundedNestPrograms(function () { renderProgramSummary(); });
+      }
 
       const menu = document.getElementById('menu');
       if (menu) {

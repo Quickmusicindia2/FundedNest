@@ -91,7 +91,8 @@
     <a href="programs.html" class="lime big" style="display:inline-block;text-decoration:none;text-align:center">Choose Your Challenge →</a>
   </section>
 
-  <script src="auth.js?v=30"></script>
+  <script src="programs-data.js?v=31"></script>
+  <script src="auth.js?v=31"></script>
   <script>
     const RULES_DATA = {
       "Instant": {
@@ -157,10 +158,13 @@
 
     function renderRulesProgram(progKey) {
       const d = RULES_DATA[progKey] || RULES_DATA["Instant"];
+      const liveSet = window.FUNDEDNEST_PROGRAMS && window.FUNDEDNEST_PROGRAMS[progKey] && window.FUNDEDNEST_PROGRAMS[progKey][5000];
+      const metrics = liveSet && Array.isArray(liveSet.rows) && liveSet.rows.length ? liveSet.rows : d.metrics;
+      const splitRow = metrics.find(function (r) { return r[0] === 'REWARD SPLIT'; });
       document.getElementById('ruleProgTitle').textContent = d.title;
-      document.getElementById('ruleSplit').textContent = d.split;
+      document.getElementById('ruleSplit').textContent = (splitRow && splitRow[1]) || d.split;
       document.getElementById('ruleSummary').textContent = d.summary;
-      document.getElementById('ruleMetrics').innerHTML = d.metrics
+      document.getElementById('ruleMetrics').innerHTML = metrics
         .map(function (r) {
           const highlight = r[1] === 'Unlimited' || r[1] === 'Allowed' || r[1] === '90%' ? ' class="green"' : '';
           return '<div><span>' + r[0] + '</span><b' + highlight + '>' + r[1] + '</b></div>';
@@ -181,6 +185,12 @@
         renderRulesThemeIcon(isLight);
       } catch (e) {}
       renderRulesProgram('Instant');
+      if (window.loadLiveFundedNestPrograms) {
+        window.loadLiveFundedNestPrograms(function () {
+          const active = document.querySelector('.tab.active');
+          renderRulesProgram((active && active.dataset.r) || 'Instant');
+        });
+      }
     })();
   </script>
 </body>

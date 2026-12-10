@@ -25,3 +25,17 @@ window.FUNDEDNEST_PROGRAMS = {
     100000: { fee: 399, rows: [["STEP 1 TARGET", "5%"], ["STEP 2 TARGET", "3%"], ["MAX DAILY LOSS", "5%"], ["MAX TOTAL LOSS", "15%"], ["MIN TRADING DAYS", "3"], ["TRADING PERIOD", "Unlimited"], ["MAX LEVERAGE", "1:100"], ["REWARD SPLIT", "90%"]] }
   }
 };
+
+window.loadLiveFundedNestPrograms = function (onUpdate) {
+  fetch('https://fundednest.fundednestsupport.workers.dev/api/programs', { method: 'GET' })
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      if (res && res.ok && res.programs) {
+        ['Instant', 'One-Step', 'Two-Step'].forEach(function (k) {
+          if (res.programs[k]) window.FUNDEDNEST_PROGRAMS[k] = res.programs[k];
+        });
+        if (typeof onUpdate === 'function') onUpdate(window.FUNDEDNEST_PROGRAMS);
+      }
+    })
+    .catch(function () {});
+};

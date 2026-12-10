@@ -8,6 +8,8 @@ CREATE TABLE IF NOT EXISTS users (
   pass_hash TEXT NOT NULL,
   pass_salt TEXT NOT NULL,
   billing_json TEXT,
+  banned INTEGER NOT NULL DEFAULT 0,
+  ban_reason TEXT,
   created_at INTEGER NOT NULL
 );
 

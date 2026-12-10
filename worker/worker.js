@@ -162,12 +162,27 @@ async function getSessionUser(request, env) {
 
   const now = Date.now();
   const row = await env.DB.prepare(
-    'SELECT u.id, u.name, u.dob, u.email, u.created_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > ?'
+    'SELECT u.id, u.name, u.dob, u.email, u.banned, u.ban_reason, u.created_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > ?'
   )
     .bind(token, now)
     .first();
 
-  return row ? { token, user: row } : null;
+  if (!row) return null;
+  if (Number(row.banned) === 1) {
+    await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(row.id).run();
+    return { token, user: row, banned: true };
+  }
+  return { token, user: row, banned: false };
+}
+
+async function getProgramsConfig(env) {
+  const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'programs_config'").first();
+  if (!row || !row.value) return null;
+  try {
+    return JSON.parse(row.value);
+  } catch {
+    return null;
+  }
 }
 
 async function getCryptoAddresses(env) {
@@ -253,6 +268,14 @@ export default {
         const pass = String(body.pass || '');
         const user = await env.DB.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
         if (!user) return json({ ok: false, error: 'Account nahi mila. Pehle Sign Up karo.' }, 401);
+        if (Number(user.banned) === 1) {
+          await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id).run();
+          return json({
+            ok: false,
+            banned: true,
+            error: 'Aapka account ban kar diya gaya hai.' + (user.ban_reason ? ' Reason: ' + user.ban_reason : '')
+          }, 403);
+        }
 
         const check = await hashPassword(pass, user.pass_salt);
         if (!constantTimeEqual(check.hash, user.pass_hash)) {
@@ -283,6 +306,7 @@ export default {
       if (path === '/api/auth/me' && method === 'GET') {
         const session = await getSessionUser(request, env);
         if (!session) return json({ ok: false, error: 'Unauthorized' }, 401);
+        if (session.banned) return json({ ok: false, banned: true, error: 'Aapka account ban kar diya gaya hai.' }, 403);
         const u = session.user;
         return json({ ok: true, user: { id: u.id, uid: formatUid(u.id), name: u.name, dob: u.dob, email: u.email, created: u.created_at } });
       }
@@ -296,9 +320,12 @@ export default {
           return json({ ok: false, error: 'Sahi email address daalo.' }, 400);
         }
 
-        const user = await env.DB.prepare('SELECT id, name FROM users WHERE email = ?').bind(email).first();
+        const user = await env.DB.prepare('SELECT id, name, banned FROM users WHERE email = ?').bind(email).first();
         if (!user) {
           return json({ ok: false, error: 'Is email se koi account nahi mila. Pehle Sign Up karo.' }, 404);
+        }
+        if (Number(user.banned) === 1) {
+          return json({ ok: false, banned: true, error: 'Ye account ban kar diya gaya hai.' }, 403);
         }
 
         if (!env.BREVO_API_KEY && !env.RESEND_API_KEY) {
@@ -368,9 +395,12 @@ export default {
           return json({ ok: false, error: 'Galat OTP hai. Email mein aaya 6-digit code check karein.' }, 400);
         }
 
-        const user = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
+        const user = await env.DB.prepare('SELECT id, banned FROM users WHERE email = ?').bind(email).first();
         if (!user) {
           return json({ ok: false, error: 'Account nahi mila.' }, 404);
+        }
+        if (Number(user.banned) === 1) {
+          return json({ ok: false, banned: true, error: 'Ye account ban kar diya gaya hai.' }, 403);
         }
 
         const { salt, hash } = await hashPassword(newPass);
@@ -384,6 +414,11 @@ export default {
       }
 
       // ===== TRADER ORDERS, DASHBOARD & PAYOUTS =====
+      if (path === '/api/programs' && method === 'GET') {
+        const programs = await getProgramsConfig(env);
+        return json({ ok: true, programs });
+      }
+
       if (path === '/api/crypto-addresses' && method === 'GET') {
         const addresses = await getCryptoAddresses(env);
         return json({
@@ -396,6 +431,7 @@ export default {
       if (path === '/api/billing' && method === 'POST') {
         const session = await getSessionUser(request, env);
         if (!session) return json({ ok: false, error: 'Unauthorized' }, 401);
+        if (session.banned) return json({ ok: false, banned: true, error: 'Aapka account ban kar diya gaya hai.' }, 403);
         const body = await readJson(request);
         if (!body) return json({ ok: false, error: 'Invalid JSON body' }, 400);
 
@@ -423,9 +459,16 @@ export default {
         if (!body) return json({ ok: false, error: 'Invalid JSON body' }, 400);
 
         const session = await getSessionUser(request, env);
+        if (session && session.banned) {
+          return json({ ok: false, banned: true, error: 'Aapka account ban kar diya gaya hai.' }, 403);
+        }
         const email = String((session && session.user.email) || body.email || '').trim().toLowerCase();
         const traderName = String((session && session.user.name) || body.traderName || '').trim();
         if (!email || !traderName) return json({ ok: false, error: 'Trader name and email required.' }, 400);
+        const maybeBanned = await env.DB.prepare('SELECT banned FROM users WHERE email = ?').bind(email).first();
+        if (maybeBanned && Number(maybeBanned.banned) === 1) {
+          return json({ ok: false, banned: true, error: 'Ye account ban kar diya gaya hai.' }, 403);
+        }
 
         const now = Date.now();
         const billingJson = JSON.stringify(body.billing || {});
@@ -463,6 +506,7 @@ export default {
       if (path === '/api/dashboard' && method === 'GET') {
         const session = await getSessionUser(request, env);
         if (!session) return json({ ok: false, error: 'Unauthorized' }, 401);
+        if (session.banned) return json({ ok: false, banned: true, error: 'Aapka account ban kar diya gaya hai.' }, 403);
 
         const uid = session.user.id;
         const [accounts, orders, payouts, certificates] = await Promise.all([
@@ -484,6 +528,7 @@ export default {
       if (path === '/api/payouts' && method === 'POST') {
         const session = await getSessionUser(request, env);
         if (!session) return json({ ok: false, error: 'Unauthorized' }, 401);
+        if (session.banned) return json({ ok: false, banned: true, error: 'Aapka account ban kar diya gaya hai.' }, 403);
 
         const body = await readJson(request);
         if (!body) return json({ ok: false, error: 'Invalid JSON body' }, 400);
@@ -531,13 +576,14 @@ export default {
 
         if (path === '/api/admin/overview' && method === 'GET') {
           await pruneOldOrdersAndPayouts(env);
-          const [users, orders, accounts, payouts, certificates, addresses] = await Promise.all([
-            env.DB.prepare('SELECT id, (999 + id) AS uid, name, dob, email, billing_json, created_at FROM users ORDER BY id DESC').all(),
+          const [users, orders, accounts, payouts, certificates, addresses, programsConfig] = await Promise.all([
+            env.DB.prepare('SELECT id, (999 + id) AS uid, name, dob, email, billing_json, banned, ban_reason, created_at FROM users ORDER BY id DESC').all(),
             env.DB.prepare('SELECT o.*, (999 + COALESCE(o.user_id, u.id)) AS user_uid FROM orders o LEFT JOIN users u ON u.id = o.user_id OR LOWER(u.email) = LOWER(o.email) ORDER BY o.id DESC').all(),
             env.DB.prepare('SELECT a.*, u.name AS trader_name, u.email AS trader_email, (999 + u.id) AS user_uid FROM accounts a JOIN users u ON u.id = a.user_id ORDER BY a.id DESC').all(),
             env.DB.prepare('SELECT p.*, u.name AS trader_name, u.email AS trader_email, (999 + u.id) AS user_uid FROM payouts p JOIN users u ON u.id = p.user_id ORDER BY p.id DESC').all(),
             env.DB.prepare('SELECT c.*, u.name AS trader_name, u.email AS trader_email, (999 + u.id) AS user_uid FROM certificates c JOIN users u ON u.id = c.user_id ORDER BY c.id DESC').all(),
-            getCryptoAddresses(env)
+            getCryptoAddresses(env),
+            getProgramsConfig(env)
           ]);
           const userRows = users.results || [];
           const orderRows = orders.results || [];
@@ -604,8 +650,64 @@ export default {
             certificates: certificates.results || [],
             billingDetails,
             addresses,
-            addressLocks: { USDT: !!addresses.USDT, USDC: !!addresses.USDC }
+            addressLocks: { USDT: !!addresses.USDT, USDC: !!addresses.USDC },
+            programsConfig
           });
+        }
+
+        if (path === '/api/admin/programs' && method === 'POST') {
+          const body = await readJson(request);
+          if (!body || !body.programs || typeof body.programs !== 'object') {
+            return json({ ok: false, error: 'Valid programs config object required.' }, 400);
+          }
+          const requiredProgs = ['Instant', 'One-Step', 'Two-Step'];
+          const requiredSizes = ['5000', '10000', '25000', '50000', '100000'];
+          for (const pName of requiredProgs) {
+            const pObj = body.programs[pName];
+            if (!pObj) return json({ ok: false, error: pName + ' data missing.' }, 400);
+            for (const sz of requiredSizes) {
+              if (!pObj[sz] || Number(pObj[sz].fee) <= 0 || !Array.isArray(pObj[sz].rows)) {
+                return json({ ok: false, error: pName + ' $' + sz + ' fee/rules invalid.' }, 400);
+              }
+            }
+          }
+          await env.DB.prepare(
+            'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at'
+          )
+            .bind('programs_config', JSON.stringify(body.programs), Date.now())
+            .run();
+          return json({ ok: true, programsConfig: body.programs });
+        }
+
+        if (path === '/api/admin/users/ban' && method === 'POST') {
+          const body = await readJson(request);
+          if (!body) return json({ ok: false, error: 'Invalid JSON' }, 400);
+          const banFlag = body.banned ? 1 : 0;
+          const reason = String(body.reason || '').trim();
+          let targetUser = null;
+
+          if (body.uid !== undefined && body.uid !== null && String(body.uid).trim() !== '') {
+            const uidNum = Number(String(body.uid).replace(/[^0-9]/g, ''));
+            const dbId = uidNum >= 1000 ? uidNum - 999 : uidNum;
+            if (dbId > 0) {
+              targetUser = await env.DB.prepare('SELECT id, name, email FROM users WHERE id = ?').bind(dbId).first();
+            }
+          } else if (body.email) {
+            const em = String(body.email).trim().toLowerCase();
+            targetUser = await env.DB.prepare('SELECT id, name, email FROM users WHERE email = ?').bind(em).first();
+          }
+
+          if (!targetUser) {
+            return json({ ok: false, error: 'Is UID se koi user nahi mila.' }, 404);
+          }
+
+          await env.DB.prepare('UPDATE users SET banned = ?, ban_reason = ? WHERE id = ?')
+            .bind(banFlag, banFlag ? reason : '', targetUser.id)
+            .run();
+          if (banFlag === 1) {
+            await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(targetUser.id).run();
+          }
+          return json({ ok: true, uid: formatUid(targetUser.id), banned: banFlag === 1 });
         }
 
         if (path === '/api/admin/crypto-addresses' && method === 'POST') {

@@ -104,6 +104,9 @@
     if (!res.ok && data.ok !== false) {
       data.ok = false;
     }
+    if (data.banned || res.status === 401) {
+      clearSession();
+    }
     return data;
   }
 
@@ -212,7 +215,7 @@
         writeStorage(USER_KEY, data.user);
         return data.user;
       }
-      if (data.error === 'Unauthorized') clearSession();
+      if (data.error === 'Unauthorized' || data.banned) clearSession();
       return getCurrentUser();
     } catch (e) {
       return getCurrentUser();

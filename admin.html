@@ -77,12 +77,14 @@
       <button type="button" class="adm-tab" onclick="switchTab('accounts', this)">Accounts</button>
       <button type="button" class="adm-tab" onclick="switchTab('payouts', this)">Payouts</button>
       <button type="button" class="adm-tab" onclick="switchTab('certs', this)">Certificates</button>
+      <button type="button" class="adm-tab" onclick="switchTab('programs', this)">Programs &amp; Rules</button>
       <button type="button" class="adm-tab" onclick="switchTab('wallets', this)">Wallets</button>
     </div>
 
     <div id="tabBody"></div>
   </section>
 
+  <script src="programs-data.js?v=31"></script>
   <script>
     const SUN_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
     const MOON_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>';
@@ -90,7 +92,11 @@
     const DEMO_STORAGE_KEY = 'fn-admin-demo-v1';
     let mode = 'demo';
     let currentTab = 'orders';
-    let data = { users: [], orders: [], accounts: [], payouts: [], certificates: [], billingDetails: [], addresses: { USDT: '', USDC: '' }, addressLocks: { USDT: false, USDC: false } };
+    let editProgName = 'Instant';
+    function cloneDefaultPrograms() {
+      return JSON.parse(JSON.stringify(window.FUNDEDNEST_PROGRAMS || {}));
+    }
+    let data = { users: [], orders: [], accounts: [], payouts: [], certificates: [], billingDetails: [], addresses: { USDT: '', USDC: '' }, addressLocks: { USDT: false, USDC: false }, programsConfig: cloneDefaultPrograms() };
 
     function defaultDemoData() {
       const now = Date.now();
@@ -193,7 +199,8 @@
           certificates: res.certificates || [],
           billingDetails: res.billingDetails || [],
           addresses: res.addresses || { USDT: '', USDC: '' },
-          addressLocks: res.addressLocks || { USDT: false, USDC: false }
+          addressLocks: res.addressLocks || { USDT: false, USDC: false },
+          programsConfig: res.programsConfig || cloneDefaultPrograms()
         };
         setMsg('Live D1 Database connected ✅', true);
         renderAll();
@@ -356,6 +363,82 @@
       }
     }
 
+    async function banUserAction(uidOverride, shouldBan) {
+      const uidInput = document.getElementById('banUidInput');
+      const reasonInput = document.getElementById('banReasonInput');
+      const targetUid = uidOverride != null ? String(uidOverride) : (uidInput ? uidInput.value.trim() : '');
+      const reason = reasonInput ? reasonInput.value.trim() : '';
+
+      if (!targetUid) {
+        setMsg('Ban/Unban karne ke liye User UID (jaise 1000) daalo.', false);
+        return;
+      }
+      if (mode !== 'live') {
+        const u = data.users.find(function (x) { return String(x.uid || (999 + Number(x.id))) === targetUid.replace(/[^0-9]/g, ''); });
+        if (!u) { setMsg('Is UID ka user nahi mila.', false); return; }
+        u.banned = shouldBan ? 1 : 0;
+        u.ban_reason = shouldBan ? reason : '';
+        saveDemoData();
+        renderTab();
+        return;
+      }
+      try {
+        await apiCall('/api/admin/users/ban', 'POST', { uid: targetUid, banned: !!shouldBan, reason: reason });
+        setMsg('UID #' + targetUid.replace(/[^0-9]/g, '') + (shouldBan ? ' ban ho gaya 🚫' : ' unban ho gaya ✅'), true);
+        await connectLive();
+      } catch (err) {
+        setMsg(err.message, false);
+      }
+    }
+
+    function selectEditProg(name) {
+      editProgName = name;
+      renderTab();
+    }
+
+    async function saveProgramsConfig() {
+      const cfg = data.programsConfig || cloneDefaultPrograms();
+      const progObj = cfg[editProgName];
+      if (!progObj) return;
+
+      const sizes = ['5000', '10000', '25000', '50000', '100000'];
+      for (let i = 0; i < sizes.length; i++) {
+        const sz = sizes[i];
+        const feeEl = document.getElementById('progFee_' + sz);
+        const val = feeEl ? Number(feeEl.value) : Number(progObj[sz].fee);
+        if (!(val > 0)) {
+          setMsg('$' + Number(sz).toLocaleString() + ' ki entry fee sahi daalo.', false);
+          return;
+        }
+        progObj[sz].fee = val;
+      }
+
+      const baseRows = progObj['5000'].rows || [];
+      const updatedRows = baseRows.map(function (r, idx) {
+        const inp = document.getElementById('progRule_' + idx);
+        return [r[0], inp ? inp.value.trim() || r[1] : r[1]];
+      });
+      sizes.forEach(function (sz) {
+        progObj[sz].rows = updatedRows.map(function (r) { return [r[0], r[1]]; });
+      });
+
+      if (mode !== 'live') {
+        saveDemoData();
+        setMsg('Demo mode mein ' + editProgName + ' preview update hua. Live site update karne ke liye Connect Live D1 use karein.', true);
+        renderTab();
+        return;
+      }
+
+      try {
+        const res = await apiCall('/api/admin/programs', 'POST', { programs: cfg });
+        data.programsConfig = res.programsConfig || cfg;
+        setMsg(editProgName + ' fees aur rules Cloudflare D1 par live save ho gaye ✅', true);
+        renderTab();
+      } catch (err) {
+        setMsg(err.message, false);
+      }
+    }
+
     async function saveCryptoAddresses() {
       if (mode !== 'live') {
         setMsg('Wallet addresses sirf Cloudflare Worker + D1 ke through save hote hain — upar ADMIN_SECRET daal kar Connect Live D1 dabao.', false);
@@ -422,13 +505,30 @@
       }
 
       if (currentTab === 'users') {
-        el.innerHTML = demoBanner + (data.users.length
+        const banBox =
+          '<div class="adm-row">' +
+          '  <div style="font-weight:700;font-size:14px;margin-bottom:8px">Ban / Unban Fraud User (by UID)</div>' +
+          '  <input id="banUidInput" class="adm-inp" placeholder="User UID daalo (jaise 1000, 1001, 1002)">' +
+          '  <input id="banReasonInput" class="adm-inp" placeholder="Ban reason (optional, e.g. Fraud / Rule Breach)">' +
+          '  <div class="adm-actions" style="margin-top:2px">' +
+          '    <button type="button" class="adm-btn no" onclick="banUserAction(null, true)">Ban User by UID 🚫</button>' +
+          '    <button type="button" class="adm-btn ok" onclick="banUserAction(null, false)">Unban User ✓</button>' +
+          '  </div>' +
+          '</div>';
+        el.innerHTML = demoBanner + banBox + (data.users.length
           ? data.users.map(function (u) {
               const uidNum = u.uid || (999 + Number(u.id || 1));
+              const isBanned = Number(u.banned) === 1;
               return (
                 '<div class="adm-row">' +
-                '  <div class="adm-row-top"><b>' + esc(u.name) + '</b><span class="adm-badge approved">UID #' + esc(uidNum) + '</span></div>' +
+                '  <div class="adm-row-top"><b>' + esc(u.name) + '</b><div><span class="adm-badge approved">UID #' + esc(uidNum) + '</span> ' + (isBanned ? '<span class="adm-badge rejected">BANNED</span>' : '') + '</div></div>' +
                 '  <div class="small">' + esc(u.email) + ' • DOB: ' + esc(u.dob) + '</div>' +
+                (isBanned && u.ban_reason ? '<div class="small" style="color:#f87171;margin-top:4px">Reason: ' + esc(u.ban_reason) + '</div>' : '') +
+                '  <div class="adm-actions">' +
+                (isBanned
+                  ? '<button type="button" class="adm-btn ok" onclick="banUserAction(' + Number(uidNum) + ', false)">Unban UID #' + Number(uidNum) + '</button>'
+                  : '<button type="button" class="adm-btn no" onclick="banUserAction(' + Number(uidNum) + ', true)">Ban UID #' + Number(uidNum) + '</button>') +
+                '  </div>' +
                 '</div>'
               );
             }).join('')
@@ -503,6 +603,43 @@
               );
             }).join('')
           : '<div class="adm-row small">Koi payout request nahi hai.</div>');
+        return;
+      }
+
+      if (currentTab === 'programs') {
+        const cfg = data.programsConfig || cloneDefaultPrograms();
+        const progObj = cfg[editProgName] || cfg['Instant'];
+        const sizes = ['5000', '10000', '25000', '50000', '100000'];
+        const progTabs = ['Instant', 'One-Step', 'Two-Step'].map(function (p) {
+          return '<button type="button" class="adm-btn ' + (p === editProgName ? 'pri' : 'no') + '" style="' + (p === editProgName ? '' : 'background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.16);color:#cbd5e1') + '" onclick="selectEditProg(\'' + p + '\')">' + p + '</button>';
+        }).join('');
+        const feeInputs = sizes.map(function (sz) {
+          return (
+            '<div style="display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:center;margin-bottom:6px">' +
+            '  <span class="small" style="font-weight:700">$' + Number(sz).toLocaleString() + ' Fee ($)</span>' +
+            '  <input id="progFee_' + sz + '" class="adm-inp" style="margin-bottom:0" type="number" step="any" value="' + esc(progObj[sz].fee) + '">' +
+            '</div>'
+          );
+        }).join('');
+        const ruleInputs = (progObj['5000'].rows || []).map(function (r, idx) {
+          return (
+            '<div style="display:grid;grid-template-columns:130px 1fr;gap:8px;align-items:center;margin-bottom:6px">' +
+            '  <span class="small" style="font-weight:700">' + esc(r[0]) + '</span>' +
+            '  <input id="progRule_' + idx + '" class="adm-inp" style="margin-bottom:0" type="text" value="' + esc(r[1]) + '">' +
+            '</div>'
+          );
+        }).join('');
+        el.innerHTML =
+          demoBanner +
+          '<div class="adm-row">' +
+          '  <div style="font-weight:700;font-size:14px;margin-bottom:8px">Edit Program Fees &amp; Rules (Live D1)</div>' +
+          '  <div class="adm-actions" style="margin-top:0;margin-bottom:12px">' + progTabs + '</div>' +
+          '  <div class="small" style="font-weight:700;margin-bottom:8px;color:#ccff00">ENTRY FEES (' + esc(editProgName).toUpperCase() + ')</div>' +
+          feeInputs +
+          '  <div class="small" style="font-weight:700;margin:12px 0 8px;color:#ccff00">TRADING RULES (' + esc(editProgName).toUpperCase() + ')</div>' +
+          ruleInputs +
+          '  <button type="button" class="adm-btn pri" style="width:100%;margin-top:10px;padding:12px" onclick="saveProgramsConfig()">Save ' + esc(editProgName) + ' Fees &amp; Rules to D1 →</button>' +
+          '</div>';
         return;
       }
 
