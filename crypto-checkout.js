@@ -46,12 +46,10 @@
     prog: 'Instant',
     amt: 5000,
     plat: 'MetaTrader 5',
-    fee: 69,
+    fee: 49,
     terms: true,
     mailing: true,
-    copilot: true,
-    gift: false,
-    coupon: '',
+    coupon: 'FNEST10',
     discount: 0,
     billing: {
       firstName: '',
@@ -74,9 +72,17 @@
     });
   }
 
+  function formatUsd(val) {
+    const n = Math.round(Number(val || 0) * 100) / 100;
+    return Number.isInteger(n) ? String(n) : n.toFixed(2);
+  }
+
+  function calcDiscount(fee, code) {
+    return code ? Math.round(fee * 10) / 100 : 0;
+  }
+
   function getTotalFee() {
-    const addon = state.copilot ? 15 : 0;
-    return Math.max(0, state.fee + addon - state.discount);
+    return formatUsd(Math.max(0, state.fee - state.discount));
   }
 
   function ensureModal() {
@@ -122,7 +128,9 @@
 
   function renderBefore() {
     const box = ensureModal().querySelector('#cryptoModalBox');
-    const continueLabel = state.copilot ? 'Continue • +$15 Co-Pilot' : 'Continue →';
+    const continueLabel = state.discount > 0
+      ? 'Continue • $' + getTotalFee() + ' (10% OFF)'
+      : 'Continue • $' + getTotalFee() + ' →';
 
     box.innerHTML =
       headerHtml('Before you proceed', '') +
@@ -135,76 +143,58 @@
       '  <input type="checkbox" id="crMailing"' + (state.mailing ? ' checked' : '') + '>' +
       '  <span>I accept to be part of the mailing list</span>' +
       '</label>' +
-      '<label class="cr-addon-card">' +
-      '  <input type="checkbox" id="crCopilot"' + (state.copilot ? ' checked' : '') + '>' +
-      '  <div style="flex:1">' +
-      '    <div class="cr-addon-tag">ADD-ON</div>' +
-      '    <div class="cr-addon-title">FNEST Co-Pilot</div>' +
-      '    <div class="cr-muted" style="font-size:12px">Chart answers + Advanced Portfolio, for this account.</div>' +
-      '  </div>' +
-      '  <div style="text-align:right">' +
-      '    <div style="font-weight:800;font-size:16px">+$15</div>' +
-      '    <div class="cr-addon-tag" style="margin-top:2px">THIS ACCOUNT</div>' +
-      '  </div>' +
-      '</label>' +
-      '<div class="cr-label" style="margin:14px 0 8px">Coupon code <span class="cr-muted" style="font-weight:400">OPTIONAL</span></div>' +
+      '<div class="cr-label" style="margin:14px 0 8px">Coupon code <span class="cr-muted" style="font-weight:400">10% OFF ACTIVE</span></div>' +
       '<div class="cr-coupon-row">' +
       '  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.5a1.5 1.5 0 0 0 0 3V15a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1.5a1.5 1.5 0 0 0 0-3V9z"/></svg>' +
-      '  <input id="crCoupon" type="text" placeholder="Enter code (e.g. FNEST10)" value="' + esc(state.coupon) + '">' +
+      '  <input id="crCoupon" type="text" placeholder="Enter code (FNEST10)" value="' + esc(state.coupon) + '">' +
       '  <button type="button" id="crApplyCoupon" class="cr-apply-btn">Apply</button>' +
       '</div>' +
-      '<p id="crCouponMsg" class="cr-err" style="min-height:16px;margin-bottom:8px"></p>' +
-      '<label class="cr-check-card">' +
-      '  <input type="checkbox" id="crGift"' + (state.gift ? ' checked' : '') + '>' +
-      '  <span>I am buying this as a gift</span>' +
-      '</label>' +
+      '<p id="crCouponMsg" class="cr-err" style="min-height:16px;margin-top:6px;margin-bottom:8px"></p>' +
       '<p id="crBeforeErr" class="cr-err" style="min-height:18px;margin-top:6px"></p>' +
       '<button type="button" id="crBeforeNext" class="purple-btn" style="margin-top:6px">' + continueLabel + '</button>';
 
     bindClose(box);
     const termsEl = box.querySelector('#crTerms');
     const mailEl = box.querySelector('#crMailing');
-    const copilotEl = box.querySelector('#crCopilot');
-    const giftEl = box.querySelector('#crGift');
     const nextBtn = box.querySelector('#crBeforeNext');
     const errEl = box.querySelector('#crBeforeErr');
     const couponMsg = box.querySelector('#crCouponMsg');
 
-    if (state.discount > 0) {
-      couponMsg.style.color = '#22c55e';
-      couponMsg.textContent = 'Coupon applied: -$' + state.discount + ' off';
+    function syncCouponUI() {
+      if (state.discount > 0) {
+        couponMsg.style.color = '#22c55e';
+        couponMsg.textContent = state.coupon + ' applied: 10% OFF (-$' + formatUsd(state.discount) + ')';
+        nextBtn.textContent = 'Continue • $' + getTotalFee() + ' (10% OFF)';
+      } else {
+        couponMsg.style.color = '#9ca3af';
+        couponMsg.textContent = 'Use code FNEST10 for 10% OFF';
+        nextBtn.textContent = 'Continue • $' + getTotalFee() + ' →';
+      }
     }
-
-    copilotEl.addEventListener('change', function () {
-      state.copilot = copilotEl.checked;
-      nextBtn.textContent = state.copilot ? 'Continue • +$15 Co-Pilot' : 'Continue →';
-    });
+    syncCouponUI();
 
     box.querySelector('#crApplyCoupon').addEventListener('click', function () {
       const code = box.querySelector('#crCoupon').value.trim().toUpperCase();
       state.coupon = code;
       if (!code) {
         state.discount = 0;
-        couponMsg.style.color = '#f87171';
-        couponMsg.textContent = 'Enter a coupon code first.';
+        syncCouponUI();
         return;
       }
       if (code === 'FNEST10') {
-        state.discount = Math.round(state.fee * 0.1);
-        couponMsg.style.color = '#22c55e';
-        couponMsg.textContent = 'FNEST10 applied: -$' + state.discount + ' discount';
+        state.discount = calcDiscount(state.fee, code);
+        syncCouponUI();
       } else {
         state.discount = 0;
         couponMsg.style.color = '#f87171';
-        couponMsg.textContent = 'Invalid coupon code (try FNEST10 or leave blank).';
+        couponMsg.textContent = 'Invalid coupon code — use FNEST10 for 10% OFF.';
+        nextBtn.textContent = 'Continue • $' + getTotalFee() + ' →';
       }
     });
 
     nextBtn.addEventListener('click', function () {
       state.terms = termsEl.checked;
       state.mailing = mailEl.checked;
-      state.copilot = copilotEl.checked;
-      state.gift = giftEl.checked;
       if (!state.terms) {
         errEl.textContent = 'Please accept the Terms & Conditions to continue.';
         return;
@@ -370,7 +360,7 @@
       '<div class="cr-summary-list">' +
       '  <div><span>Program</span><b>' + state.prog + ' ($' + Number(state.amt).toLocaleString() + ')</b></div>' +
       '  <div><span>Platform</span><b>' + state.plat + '</b></div>' +
-      '  <div><span>Co-Pilot Add-on</span><b>' + (state.copilot ? '+$15 (Included)' : 'No') + '</b></div>' +
+      '  <div><span>Coupon Discount</span><b>' + (state.discount > 0 ? esc(state.coupon) + ' (-$' + formatUsd(state.discount) + ')' : 'None') + '</b></div>' +
       '  <div><span>Billing</span><b>' + esc(fullName) + ' • ' + esc(state.billing.country) + '</b></div>' +
       '</div>' +
       '<p class="cr-muted" style="font-size:12px;text-align:center;margin:12px 0">Live crypto wallet / gateway abhi connect nahi hai — selected order preview save ho gaya hai.</p>' +
@@ -388,7 +378,9 @@
     state.prog = (opts && opts.prog) || 'Instant';
     state.amt = Number((opts && opts.amt) || 5000);
     state.plat = (opts && opts.plat) || 'MetaTrader 5';
-    state.fee = Number((opts && opts.fee) || 69);
+    state.fee = Number((opts && opts.fee) || 49);
+    state.coupon = 'FNEST10';
+    state.discount = calcDiscount(state.fee, state.coupon);
 
     if (global.FundedNestAuth) {
       const user = global.FundedNestAuth.getCurrentUser();
