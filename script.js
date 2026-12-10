@@ -135,14 +135,6 @@ function logoutUser(){
 }
 
 const INFO_CONTENT={
-  battle:{
-    emoji:'🏆',
-    title:'Battle Clash • December',
-    tag:'LIVE COMPETITION',
-    body:'Compete in FundedNest Battle Clash on simulated accounts across Forex, Gold, Indices, and Crypto. Top-ranked traders win funded evaluation accounts and cash prizes with zero entry hassle.',
-    btnText:'Join Battle Clash →',
-    action:function(){closeInfoModal();handleAuthAction();}
-  },
   terms:{
     emoji:'📄',
     title:'Terms & Conditions',
