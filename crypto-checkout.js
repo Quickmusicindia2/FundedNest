@@ -301,6 +301,9 @@
         box.querySelector('#crBillErr').textContent = 'Please fill all required (*) billing fields.';
         return;
       }
+      if (global.FundedNestAuth && global.FundedNestAuth.apiFetch && global.FundedNestAuth.getToken && global.FundedNestAuth.getToken()) {
+        global.FundedNestAuth.apiFetch('/api/billing', { method: 'POST', body: next }).catch(function () {});
+      }
       renderStablecoins();
     });
   }

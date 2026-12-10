@@ -69,6 +69,10 @@ function generateOtp() {
   return String(num).padStart(6, '0');
 }
 
+function formatUid(id) {
+  return id ? 999 + Number(id) : null;
+}
+
 function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, (c) => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
@@ -230,7 +234,7 @@ export default {
           .bind(token, userId, now, now + 30 * 24 * 60 * 60 * 1000)
           .run();
 
-        return json({ ok: true, token, user: { id: userId, name, dob, email, created: now } });
+        return json({ ok: true, token, user: { id: userId, uid: formatUid(userId), name, dob, email, created: now } });
       }
 
       if (path === '/api/auth/login' && method === 'POST') {
@@ -256,7 +260,7 @@ export default {
         return json({
           ok: true,
           token,
-          user: { id: user.id, name: user.name, dob: user.dob, email: user.email, created: user.created_at }
+          user: { id: user.id, uid: formatUid(user.id), name: user.name, dob: user.dob, email: user.email, created: user.created_at }
         });
       }
 
@@ -272,7 +276,7 @@ export default {
         const session = await getSessionUser(request, env);
         if (!session) return json({ ok: false, error: 'Unauthorized' }, 401);
         const u = session.user;
-        return json({ ok: true, user: { id: u.id, name: u.name, dob: u.dob, email: u.email, created: u.created_at } });
+        return json({ ok: true, user: { id: u.id, uid: formatUid(u.id), name: u.name, dob: u.dob, email: u.email, created: u.created_at } });
       }
 
       if (path === '/api/auth/forgot-password' && method === 'POST') {
@@ -381,6 +385,31 @@ export default {
         });
       }
 
+      if (path === '/api/billing' && method === 'POST') {
+        const session = await getSessionUser(request, env);
+        if (!session) return json({ ok: false, error: 'Unauthorized' }, 401);
+        const body = await readJson(request);
+        if (!body) return json({ ok: false, error: 'Invalid JSON body' }, 400);
+
+        const billingJson = JSON.stringify({
+          firstName: String(body.firstName || '').trim(),
+          lastName: String(body.lastName || '').trim(),
+          phone: String(body.phone || '').trim(),
+          street: String(body.street || '').trim(),
+          apt: String(body.apt || '').trim(),
+          city: String(body.city || '').trim(),
+          region: String(body.region || '').trim(),
+          postal: String(body.postal || '').trim(),
+          country: String(body.country || '').trim()
+        });
+
+        await env.DB.prepare('UPDATE users SET billing_json = ? WHERE id = ?')
+          .bind(billingJson, session.user.id)
+          .run();
+
+        return json({ ok: true, uid: formatUid(session.user.id) });
+      }
+
       if (path === '/api/orders' && method === 'POST') {
         const body = await readJson(request);
         if (!body) return json({ ok: false, error: 'Invalid JSON body' }, 400);
@@ -391,6 +420,7 @@ export default {
         if (!email || !traderName) return json({ ok: false, error: 'Trader name and email required.' }, 400);
 
         const now = Date.now();
+        const billingJson = JSON.stringify(body.billing || {});
         const ins = await env.DB.prepare(
           'INSERT INTO orders (user_id, email, trader_name, prog, amt, platform, base_fee, coupon, discount, total_fee, coin, network, billing_json, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         )
@@ -407,11 +437,17 @@ export default {
             Number(body.totalFee || 44.1),
             String(body.coin || 'USDT'),
             String(body.network || 'BNB Chain'),
-            JSON.stringify(body.billing || {}),
+            billingJson,
             'pending',
             now
           )
           .run();
+
+        if (session && body.billing && body.billing.street) {
+          await env.DB.prepare('UPDATE users SET billing_json = ? WHERE id = ?')
+            .bind(billingJson, session.user.id)
+            .run();
+        }
 
         return json({ ok: true, orderId: ins.meta.last_row_id, status: 'pending' });
       }
@@ -443,18 +479,37 @@ export default {
 
         const body = await readJson(request);
         if (!body) return json({ ok: false, error: 'Invalid JSON body' }, 400);
+        const recipientName = String(body.recipientName || session.user.name || '').trim();
         const amount = Number(body.amount || 0);
-        const methodName = String(body.method || 'Crypto (USDT)');
+        const coin = String(body.coin || '').trim().toUpperCase();
+        const methodName = coin === 'USDT' || coin === 'USDC'
+          ? coin + ' (BNB Chain)'
+          : String(body.method || 'USDT (BNB Chain)').trim();
         const wallet = String(body.wallet || '').trim();
-        if (amount <= 0 || !wallet) return json({ ok: false, error: 'Valid amount and wallet address required.' }, 400);
 
-        const ins = await env.DB.prepare(
-          'INSERT INTO payouts (user_id, account_id, amount, method, wallet_address, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        if (!recipientName) return json({ ok: false, error: 'Apna poora naam daalo.' }, 400);
+        if (amount <= 0) return json({ ok: false, error: 'Withdrawal amount $0 se zyada hona chahiye.' }, 400);
+        if (wallet.length < 20 || wallet.length > 128 || /\s/.test(wallet)) {
+          return json({ ok: false, error: 'Sahi BNB Chain (BEP20) wallet address daalo.' }, 400);
+        }
+
+        const activeAcc = await env.DB.prepare(
+          "SELECT id FROM accounts WHERE user_id = ? AND status = 'active' LIMIT 1"
         )
-          .bind(session.user.id, body.accountId ? Number(body.accountId) : null, amount, methodName, wallet, 'pending', Date.now())
+          .bind(session.user.id)
+          .first();
+        if (!activeAcc) {
+          return json({ ok: false, error: 'Withdrawal request ke liye active funded account hona zaroori hai.' }, 400);
+        }
+
+        const accountId = body.accountId ? Number(body.accountId) : activeAcc.id;
+        const ins = await env.DB.prepare(
+          'INSERT INTO payouts (user_id, account_id, recipient_name, amount, method, wallet_address, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        )
+          .bind(session.user.id, accountId, recipientName, amount, methodName, wallet, 'pending', Date.now())
           .run();
 
-        return json({ ok: true, payoutId: ins.meta.last_row_id });
+        return json({ ok: true, payoutId: ins.meta.last_row_id, status: 'pending' });
       }
 
       // ===== ADMIN API (Protected by ADMIN_SECRET) =====
@@ -468,20 +523,77 @@ export default {
 
         if (path === '/api/admin/overview' && method === 'GET') {
           const [users, orders, accounts, payouts, certificates, addresses] = await Promise.all([
-            env.DB.prepare('SELECT id, name, dob, email, created_at FROM users ORDER BY id DESC').all(),
-            env.DB.prepare('SELECT * FROM orders ORDER BY id DESC').all(),
-            env.DB.prepare('SELECT a.*, u.name AS trader_name, u.email AS trader_email FROM accounts a JOIN users u ON u.id = a.user_id ORDER BY a.id DESC').all(),
-            env.DB.prepare('SELECT p.*, u.name AS trader_name, u.email AS trader_email FROM payouts p JOIN users u ON u.id = p.user_id ORDER BY p.id DESC').all(),
-            env.DB.prepare('SELECT c.*, u.name AS trader_name, u.email AS trader_email FROM certificates c JOIN users u ON u.id = c.user_id ORDER BY c.id DESC').all(),
+            env.DB.prepare('SELECT id, (999 + id) AS uid, name, dob, email, billing_json, created_at FROM users ORDER BY id DESC').all(),
+            env.DB.prepare('SELECT o.*, (999 + COALESCE(o.user_id, u.id)) AS user_uid FROM orders o LEFT JOIN users u ON u.id = o.user_id OR LOWER(u.email) = LOWER(o.email) ORDER BY o.id DESC').all(),
+            env.DB.prepare('SELECT a.*, u.name AS trader_name, u.email AS trader_email, (999 + u.id) AS user_uid FROM accounts a JOIN users u ON u.id = a.user_id ORDER BY a.id DESC').all(),
+            env.DB.prepare('SELECT p.*, u.name AS trader_name, u.email AS trader_email, (999 + u.id) AS user_uid FROM payouts p JOIN users u ON u.id = p.user_id ORDER BY p.id DESC').all(),
+            env.DB.prepare('SELECT c.*, u.name AS trader_name, u.email AS trader_email, (999 + u.id) AS user_uid FROM certificates c JOIN users u ON u.id = c.user_id ORDER BY c.id DESC').all(),
             getCryptoAddresses(env)
           ]);
+          const userRows = users.results || [];
+          const orderRows = orders.results || [];
+          const billingDetails = [];
+
+          orderRows.forEach((o) => {
+            try {
+              const b = JSON.parse(o.billing_json || '{}');
+              if (b && (b.street || b.phone || b.firstName)) {
+                billingDetails.push({
+                  source: 'order',
+                  order_id: o.id,
+                  user_uid: o.user_uid || null,
+                  name: [b.firstName, b.lastName].filter(Boolean).join(' ') || o.trader_name,
+                  email: o.email,
+                  phone: b.phone || '',
+                  street: b.street || '',
+                  apt: b.apt || '',
+                  city: b.city || '',
+                  region: b.region || '',
+                  postal: b.postal || '',
+                  country: b.country || '',
+                  prog: o.prog,
+                  amt: o.amt,
+                  created_at: o.created_at
+                });
+              }
+            } catch {}
+          });
+
+          userRows.forEach((u) => {
+            if (!u.billing_json) return;
+            try {
+              const b = JSON.parse(u.billing_json);
+              const alreadyListed = billingDetails.some((d) => d.user_uid === u.uid);
+              if (!alreadyListed && b && (b.street || b.phone || b.firstName)) {
+                billingDetails.push({
+                  source: 'profile',
+                  order_id: null,
+                  user_uid: u.uid,
+                  name: [b.firstName, b.lastName].filter(Boolean).join(' ') || u.name,
+                  email: u.email,
+                  phone: b.phone || '',
+                  street: b.street || '',
+                  apt: b.apt || '',
+                  city: b.city || '',
+                  region: b.region || '',
+                  postal: b.postal || '',
+                  country: b.country || '',
+                  prog: 'Saved Billing',
+                  amt: 0,
+                  created_at: u.created_at
+                });
+              }
+            } catch {}
+          });
+
           return json({
             ok: true,
-            users: users.results || [],
-            orders: orders.results || [],
+            users: userRows,
+            orders: orderRows,
             accounts: accounts.results || [],
             payouts: payouts.results || [],
             certificates: certificates.results || [],
+            billingDetails,
             addresses,
             addressLocks: { USDT: !!addresses.USDT, USDC: !!addresses.USDC }
           });
@@ -592,10 +704,14 @@ export default {
           const payoutId = Number(payoutStatusMatch[1]);
           const body = await readJson(request);
           if (!body) return json({ ok: false, error: 'Invalid JSON' }, 400);
+          const nextStatus = String(body.status || 'paid').trim().toLowerCase();
+          if (!['pending', 'approved', 'paid', 'rejected'].includes(nextStatus)) {
+            return json({ ok: false, error: 'Invalid payout status' }, 400);
+          }
           await env.DB.prepare('UPDATE payouts SET status = ? WHERE id = ?')
-            .bind(String(body.status || 'paid'), payoutId)
+            .bind(nextStatus, payoutId)
             .run();
-          return json({ ok: true });
+          return json({ ok: true, status: nextStatus });
         }
 
         if (path === '/api/admin/certificates' && method === 'POST') {

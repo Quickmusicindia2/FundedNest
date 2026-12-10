@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Admin Panel — FundedNest</title>
-  <link rel="icon" type="image/svg+xml" href="logo.svg?v=29">
-  <link rel="stylesheet" href="style.css?v=29">
+  <link rel="icon" type="image/svg+xml" href="logo.svg?v=30">
+  <link rel="stylesheet" href="style.css?v=30">
   <style>
     .adm-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
     .adm-stat{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:14px}
@@ -23,10 +23,12 @@
     .adm-row-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
     .adm-badge{font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;text-transform:uppercase}
     .adm-badge.pending{background:rgba(234,179,8,.18);color:#facc15}
-    .adm-badge.approved,.adm-badge.active,.adm-badge.paid{background:rgba(34,197,94,.18);color:#22c55e}
+    .adm-badge.approved{background:rgba(124,58,237,.26);color:#c4b5fd}
+    .adm-badge.active,.adm-badge.paid{background:rgba(34,197,94,.18);color:#22c55e}
     .adm-badge.rejected,.adm-badge.breached{background:rgba(239,68,68,.18);color:#f87171}
     body.light .adm-badge.pending{color:#a16207}
-    body.light .adm-badge.approved,body.light .adm-badge.active,body.light .adm-badge.paid{color:#15803d}
+    body.light .adm-badge.approved{color:#6d28d9}
+    body.light .adm-badge.active,body.light .adm-badge.paid{color:#15803d}
     .adm-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
     .adm-btn{padding:8px 12px;border-radius:10px;border:none;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
     .adm-btn.ok{background:#22c55e;color:#052e16}
@@ -71,6 +73,7 @@
     <div class="adm-tabs">
       <button type="button" class="adm-tab active" onclick="switchTab('orders', this)">Orders</button>
       <button type="button" class="adm-tab" onclick="switchTab('users', this)">Users</button>
+      <button type="button" class="adm-tab" onclick="switchTab('billing', this)">Billing Details</button>
       <button type="button" class="adm-tab" onclick="switchTab('accounts', this)">Accounts</button>
       <button type="button" class="adm-tab" onclick="switchTab('payouts', this)">Payouts</button>
       <button type="button" class="adm-tab" onclick="switchTab('certs', this)">Certificates</button>
@@ -87,16 +90,19 @@
     const DEMO_STORAGE_KEY = 'fn-admin-demo-v1';
     let mode = 'demo';
     let currentTab = 'orders';
-    let data = { users: [], orders: [], accounts: [], payouts: [], certificates: [], addresses: { USDT: '', USDC: '' }, addressLocks: { USDT: false, USDC: false } };
+    let data = { users: [], orders: [], accounts: [], payouts: [], certificates: [], billingDetails: [], addresses: { USDT: '', USDC: '' }, addressLocks: { USDT: false, USDC: false } };
 
     function defaultDemoData() {
       const now = Date.now();
       return {
         users: [
-          { id: 1, name: 'Demo Trader', dob: '1999-05-14', email: 'demo@fundednest.test', created_at: now - 86400000 }
+          { id: 1, uid: 1000, name: 'Demo Trader', dob: '1999-05-14', email: 'demo@fundednest.test', created_at: now - 86400000 }
         ],
         orders: [
-          { id: 101, user_id: 1, trader_name: 'Demo Trader', email: 'demo@fundednest.test', prog: 'Instant', amt: 5000, platform: 'MetaTrader 5', total_fee: 44.1, coin: 'USDT', network: 'BNB Chain', status: 'pending', created_at: now - 3600000 }
+          { id: 101, user_id: 1, user_uid: 1000, trader_name: 'Demo Trader', email: 'demo@fundednest.test', prog: 'Instant', amt: 5000, platform: 'MetaTrader 5', total_fee: 44.1, coin: 'USDT', network: 'BNB Chain', status: 'pending', created_at: now - 3600000 }
+        ],
+        billingDetails: [
+          { source: 'order', order_id: 101, user_uid: 1000, name: 'Demo Trader', email: 'demo@fundednest.test', phone: '+91 9876543210', street: 'Demo Street 12', apt: '', city: 'Jaipur', region: 'Rajasthan', postal: '302001', country: 'India', prog: 'Instant', amt: 5000, created_at: now - 3600000 }
         ],
         accounts: [],
         payouts: [],
@@ -185,6 +191,7 @@
           accounts: res.accounts || [],
           payouts: res.payouts || [],
           certificates: res.certificates || [],
+          billingDetails: res.billingDetails || [],
           addresses: res.addresses || { USDT: '', USDC: '' },
           addressLocks: res.addressLocks || { USDT: false, USDC: false }
         };
@@ -254,6 +261,31 @@
       } catch (err) {
         setMsg(err.message, false);
       }
+    }
+
+    async function copyWalletAndOpenBinance(wallet, btn) {
+      if (!wallet) return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(wallet);
+        }
+      } catch (e) {}
+      if (btn) {
+        const old = btn.textContent;
+        btn.textContent = 'Copied! Opening Binance...';
+        setTimeout(function () { btn.textContent = old; }, 2200);
+      }
+      window.location.href = 'bnc://app.binance.com';
+      setTimeout(function () {
+        if (document.visibilityState === 'visible') {
+          window.open('https://app.binance.com', '_blank', 'noopener');
+        }
+      }, 1200);
+    }
+
+    function applyCertPreset(sel) {
+      const inp = document.getElementById('certTitle');
+      if (inp && sel.value) inp.value = sel.value;
     }
 
     async function setPayoutStatus(id, status) {
@@ -333,7 +365,7 @@
       document.getElementById('stUsers').textContent = data.users.length;
       document.getElementById('stOrders').textContent = data.orders.filter(function (o) { return o.status === 'pending'; }).length;
       document.getElementById('stAccs').textContent = data.accounts.filter(function (a) { return a.status === 'active'; }).length;
-      document.getElementById('stPays').textContent = data.payouts.filter(function (p) { return p.status === 'pending'; }).length;
+      document.getElementById('stPays').textContent = data.payouts.filter(function (p) { return p.status === 'pending' || p.status === 'approved'; }).length;
       renderTab();
     }
 
@@ -345,9 +377,10 @@
       if (currentTab === 'orders') {
         el.innerHTML = demoBanner + (data.orders.length
           ? data.orders.map(function (o) {
+              const uidLabel = o.user_uid ? ' • UID #' + esc(o.user_uid) : '';
               return (
                 '<div class="adm-row">' +
-                '  <div class="adm-row-top"><b>#' + esc(o.id) + ' • ' + esc(o.trader_name) + '</b><span class="adm-badge ' + esc(o.status) + '">' + esc(o.status) + '</span></div>' +
+                '  <div class="adm-row-top"><b>Order #' + esc(o.id) + uidLabel + ' • ' + esc(o.trader_name) + '</b><span class="adm-badge ' + esc(o.status) + '">' + esc(o.status) + '</span></div>' +
                 '  <div class="small">' + esc(o.email) + '</div>' +
                 '  <div class="small" style="margin-top:4px">' + esc(o.prog) + ' $' + Number(o.amt).toLocaleString() + ' • ' + esc(o.platform) + ' • Paid: $' + esc(o.total_fee) + ' (' + esc(o.coin) + ' on ' + esc(o.network) + ')</div>' +
                 (o.status === 'pending'
@@ -361,47 +394,85 @@
       }
 
       if (currentTab === 'users') {
-        el.innerHTML = data.users.length
+        el.innerHTML = demoBanner + (data.users.length
           ? data.users.map(function (u) {
+              const uidNum = u.uid || (999 + Number(u.id || 1));
               return (
                 '<div class="adm-row">' +
-                '  <div class="adm-row-top"><b>' + esc(u.name) + '</b><span class="small">ID #' + esc(u.id) + '</span></div>' +
+                '  <div class="adm-row-top"><b>' + esc(u.name) + '</b><span class="adm-badge approved">UID #' + esc(uidNum) + '</span></div>' +
                 '  <div class="small">' + esc(u.email) + ' • DOB: ' + esc(u.dob) + '</div>' +
                 '</div>'
               );
             }).join('')
-          : '<div class="adm-row small">Koi registered trader nahi hai.</div>';
+          : '<div class="adm-row small">Koi registered trader nahi hai.</div>');
+        return;
+      }
+
+      if (currentTab === 'billing') {
+        const list = data.billingDetails || [];
+        el.innerHTML = demoBanner + (list.length
+          ? list.map(function (b) {
+              const uidBadge = b.user_uid ? 'UID #' + esc(b.user_uid) : 'Guest Checkout';
+              const addrLine = [b.street, b.apt, b.city, b.region, b.postal, b.country].filter(Boolean).join(', ');
+              return (
+                '<div class="adm-row">' +
+                '  <div class="adm-row-top"><b>' + esc(b.name) + (b.order_id ? ' • Order #' + esc(b.order_id) : '') + '</b><span class="adm-badge approved">' + uidBadge + '</span></div>' +
+                '  <div class="small">Email: ' + esc(b.email) + (b.phone ? ' • Phone: <b>' + esc(b.phone) + '</b>' : '') + '</div>' +
+                '  <div class="small" style="margin-top:4px">Address: <b>' + esc(addrLine || 'Not provided') + '</b></div>' +
+                '  <div class="small" style="margin-top:4px">Plan: ' + esc(b.prog) + (b.amt ? ' $' + Number(b.amt).toLocaleString() : '') + '</div>' +
+                '</div>'
+              );
+            }).join('')
+          : '<div class="adm-row small">Abhi koi billing details save nahi hui hain. Pay with Crypto mein billing details bharne par yahan D1 se live dikhegi.</div>');
         return;
       }
 
       if (currentTab === 'accounts') {
-        el.innerHTML = data.accounts.length
+        el.innerHTML = demoBanner + (data.accounts.length
           ? data.accounts.map(function (a) {
+              const uidText = a.user_uid ? ' • UID #' + esc(a.user_uid) : '';
               return (
                 '<div class="adm-row">' +
                 '  <div class="adm-row-top"><b>' + esc(a.prog) + ' $' + Number(a.account_size).toLocaleString() + '</b><span class="adm-badge ' + esc(a.status) + '">' + esc(a.status) + '</span></div>' +
-                '  <div class="small">' + esc(a.trader_name || '') + ' (' + esc(a.trader_email || '') + ') • ' + esc(a.platform) + ' • Balance: $' + Number(a.balance).toLocaleString() + '</div>' +
+                '  <div class="small">' + esc(a.trader_name || '') + ' (' + esc(a.trader_email || '') + ')' + uidText + ' • ' + esc(a.platform) + ' • Balance: $' + Number(a.balance).toLocaleString() + '</div>' +
                 '</div>'
               );
             }).join('')
-          : '<div class="adm-row small">Koi active funded account nahi hai. Order approve karne par yahan dikhega.</div>';
+          : '<div class="adm-row small">Koi active funded account nahi hai. Order approve karne par yahan dikhega.</div>');
         return;
       }
 
       if (currentTab === 'payouts') {
-        el.innerHTML = data.payouts.length
+        el.innerHTML = demoBanner + (data.payouts.length
           ? data.payouts.map(function (p) {
+              const recName = p.recipient_name || p.trader_name || 'Trader';
+              const uidTag = p.user_uid ? ' • UID #' + esc(p.user_uid) : '';
+              const safeWallet = esc(p.wallet_address);
+              let actionsHtml = '';
+              if (p.status === 'pending') {
+                actionsHtml =
+                  '<div class="adm-actions">' +
+                  '  <button type="button" class="adm-btn pri" onclick="setPayoutStatus(' + Number(p.id) + ',\'approved\')">Approve Request</button>' +
+                  '  <button type="button" class="adm-btn ok" onclick="setPayoutStatus(' + Number(p.id) + ',\'paid\')">Mark Paid (Sent)</button>' +
+                  '  <button type="button" class="adm-btn no" onclick="setPayoutStatus(' + Number(p.id) + ',\'rejected\')">Reject</button>' +
+                  '</div>';
+              } else if (p.status === 'approved') {
+                actionsHtml =
+                  '<div class="adm-actions">' +
+                  '  <button type="button" class="adm-btn pri" data-wallet="' + safeWallet + '" onclick="copyWalletAndOpenBinance(this.getAttribute(\'data-wallet\'), this)">Copy &amp; Pay via Binance →</button>' +
+                  '  <button type="button" class="adm-btn ok" onclick="setPayoutStatus(' + Number(p.id) + ',\'paid\')">Mark Paid (Payment Sent)</button>' +
+                  '</div>';
+              }
               return (
                 '<div class="adm-row">' +
-                '  <div class="adm-row-top"><b>$' + esc(p.amount) + ' • ' + esc(p.method) + '</b><span class="adm-badge ' + esc(p.status) + '">' + esc(p.status) + '</span></div>' +
-                '  <div class="small">' + esc(p.trader_email || '') + ' • Wallet: ' + esc(p.wallet_address) + '</div>' +
-                (p.status === 'pending'
-                  ? '<div class="adm-actions"><button type="button" class="adm-btn ok" onclick="setPayoutStatus(' + Number(p.id) + ',\'paid\')">Mark Paid</button><button type="button" class="adm-btn no" onclick="setPayoutStatus(' + Number(p.id) + ',\'rejected\')">Reject</button></div>'
-                  : '') +
+                '  <div class="adm-row-top"><b>' + esc(recName) + uidTag + ' • $' + esc(p.amount) + ' (' + esc(p.method) + ')</b><span class="adm-badge ' + esc(p.status) + '">' + esc(p.status) + '</span></div>' +
+                '  <div class="small">' + esc(p.trader_email || '') + '</div>' +
+                '  <div class="small" style="word-break:break-all;margin-top:4px">BNB Wallet: <b>' + safeWallet + '</b></div>' +
+                actionsHtml +
                 '</div>'
               );
             }).join('')
-          : '<div class="adm-row small">Koi payout request nahi hai.</div>';
+          : '<div class="adm-row small">Koi payout request nahi hai.</div>');
         return;
       }
 
@@ -432,21 +503,29 @@
         return;
       }
 
+      const userOpts = (data.users || []).map(function (u) {
+        const uidNum = u.uid || (999 + Number(u.id || 1));
+        return '<option value="' + esc(u.email) + '">UID #' + esc(uidNum) + ' • ' + esc(u.name) + ' (' + esc(u.email) + ')</option>';
+      }).join('');
       el.innerHTML =
+        demoBanner +
         '<div class="adm-row">' +
-        '  <div style="font-weight:700;font-size:14px;margin-bottom:10px">Issue New Certificate</div>' +
-        '  <input id="certEmail" class="adm-inp" placeholder="Trader Email">' +
+        '  <div style="font-weight:700;font-size:14px;margin-bottom:10px">Send Certificate to Trader</div>' +
+        '  <datalist id="certUsersList">' + userOpts + '</datalist>' +
+        '  <input id="certEmail" class="adm-inp" list="certUsersList" placeholder="Trader Email select ya type karein">' +
+        '  <select class="adm-inp" onchange="applyCertPreset(this)"><option value="">-- Quick Certificate Preset (Optional) --</option><option value="Funded Trader Certificate">Funded Trader Certificate</option><option value="Phase 1 Evaluation Passed">Phase 1 Evaluation Passed</option><option value="Phase 2 Evaluation Passed">Phase 2 Evaluation Passed</option><option value="Verified Payout Certificate">Verified Payout Certificate</option></select>' +
         '  <input id="certTitle" class="adm-inp" value="Funded Trader Certificate" placeholder="Certificate Title">' +
         '  <select id="certProg" class="adm-inp"><option>Instant</option><option>One-Step</option><option>Two-Step</option></select>' +
         '  <input id="certAmt" class="adm-inp" type="number" placeholder="Payout / Account Amount ($)">' +
-        '  <button type="button" class="adm-btn pri" onclick="issueCertificate()">Issue Certificate →</button>' +
+        '  <button type="button" class="adm-btn pri" onclick="issueCertificate()">Send Certificate to Trader →</button>' +
         '</div>' +
         (data.certificates.length
           ? data.certificates.map(function (c) {
+              const uidTag = c.user_uid ? 'UID #' + esc(c.user_uid) + ' • ' : '';
               return (
                 '<div class="adm-row">' +
                 '  <div class="adm-row-top"><b>📜 ' + esc(c.title) + '</b><span class="adm-badge approved">' + esc(c.prog) + '</span></div>' +
-                '  <div class="small">' + esc(c.trader_email || '') + ' • $' + Number(c.amount || 0).toLocaleString() + '</div>' +
+                '  <div class="small">' + uidTag + esc(c.trader_email || '') + ' • $' + Number(c.amount || 0).toLocaleString() + '</div>' +
                 '</div>'
               );
             }).join('')

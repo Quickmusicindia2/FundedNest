@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS users (
   email TEXT NOT NULL UNIQUE,
   pass_hash TEXT NOT NULL,
   pass_salt TEXT NOT NULL,
+  billing_json TEXT,
   created_at INTEGER NOT NULL
 );
 
@@ -64,6 +65,7 @@ CREATE TABLE IF NOT EXISTS payouts (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL,
   account_id INTEGER,
+  recipient_name TEXT,
   amount REAL NOT NULL,
   method TEXT NOT NULL,
   wallet_address TEXT NOT NULL,
