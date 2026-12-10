@@ -3,7 +3,9 @@
  * Bindings required in Cloudflare Dashboard:
  *   - D1 Database binding: DB -> fundednest-db
  *   - Secret / Env variable: ADMIN_SECRET -> your strong admin password
- *   - Optional Secret for Forgot Password Email OTP: RESEND_API_KEY (+ optional RESEND_FROM)
+ *   - Optional Secret for Forgot Password Email OTP:
+ *     - BREVO_API_KEY (+ optional BREVO_SENDER_EMAIL, BREVO_SENDER_NAME) — works without custom domain
+ *     - or RESEND_API_KEY (+ optional RESEND_FROM)
  */
 
 const CORS_HEADERS = {
@@ -65,6 +67,72 @@ async function sha256Hex(value) {
 function generateOtp() {
   const num = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
   return String(num).padStart(6, '0');
+}
+
+function escapeHtml(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+
+function buildOtpHtml(name, otp) {
+  const safeName = escapeHtml(name || 'Trader');
+  return (
+    `<div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px">` +
+    `<h2 style="margin:0 0 12px;color:#ccff00">FundedNest Password Reset</h2>` +
+    `<p style="margin:0 0 14px;color:#cbd5e1">Hi ${safeName}, aapka 6-digit password reset OTP code neeche diya gaya hai (10 minutes ke liye valid):</p>` +
+    `<div style="font-size:32px;font-weight:900;letter-spacing:8px;text-align:center;padding:16px;background:#1e293b;border-radius:12px;color:#ccff00">${otp}</div>` +
+    `<p style="margin:16px 0 0;font-size:12px;color:#94a3b8">Agar aapne ye request nahi ki hai toh is email ko ignore karein.</p>` +
+    `</div>`
+  );
+}
+
+async function sendOtpEmail(env, { to, name, otp }) {
+  const subject = 'FundedNest Password Reset OTP: ' + otp;
+  const html = buildOtpHtml(name, otp);
+
+  if (env.BREVO_API_KEY) {
+    const senderEmail = env.BREVO_SENDER_EMAIL || 'fundednestsupport@gmail.com';
+    const senderName = env.BREVO_SENDER_NAME || 'FundedNest';
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        accept: 'application/json',
+        'api-key': env.BREVO_API_KEY,
+        'content-type': 'application/json'
+      },
+      body: JSON.stringify({
+        sender: { name: senderName, email: senderEmail },
+        to: [{ email: to, name: name || 'Trader' }],
+        subject,
+        htmlContent: html
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: data.message || 'Brevo se OTP email bhejne mein error aaya.' };
+    }
+    return { ok: true, provider: 'brevo' };
+  }
+
+  if (env.RESEND_API_KEY) {
+    const fromAddress = env.RESEND_FROM || 'FundedNest <onboarding@resend.dev>';
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + env.RESEND_API_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ from: fromAddress, to: [to], subject, html })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: data.message || 'Resend se OTP email bhejne mein error aaya.' };
+    }
+    return { ok: true, provider: 'resend' };
+  }
+
+  return { ok: false, error: 'Email OTP service configure nahi hai (BREVO_API_KEY ya RESEND_API_KEY).' };
 }
 
 async function readJson(request) {
@@ -207,10 +275,10 @@ export default {
           return json({ ok: false, error: 'Is email se koi account nahi mila. Pehle Sign Up karo.' }, 404);
         }
 
-        if (!env.RESEND_API_KEY) {
+        if (!env.BREVO_API_KEY && !env.RESEND_API_KEY) {
           return json({
             ok: false,
-            error: 'Email OTP service (RESEND_API_KEY) Cloudflare Worker mein configure nahi hai.'
+            error: 'Email OTP service (BREVO_API_KEY ya RESEND_API_KEY) Cloudflare Worker mein configure nahi hai.'
           }, 500);
         }
 
@@ -227,36 +295,10 @@ export default {
           .bind(email, otpHash, expiresAt, now)
           .run();
 
-        const fromAddress = env.RESEND_FROM || 'FundedNest <onboarding@resend.dev>';
-        const emailHtml =
-          `<div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px">` +
-          `<h2 style="margin:0 0 12px;color:#ccff00">FundedNest Password Reset</h2>` +
-          `<p style="margin:0 0 14px;color:#cbd5e1">Hi ${user.name}, aapka 6-digit password reset OTP code neeche diya gaya hai (10 minutes ke liye valid):</p>` +
-          `<div style="font-size:32px;font-weight:900;letter-spacing:8px;text-align:center;padding:16px;background:#1e293b;border-radius:12px;color:#ccff00">${otp}</div>` +
-          `<p style="margin:16px 0 0;font-size:12px;color:#94a3b8">Agar aapne ye request nahi ki hai toh is email ko ignore karein.</p>` +
-          `</div>`;
-
-        const mailRes = await fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: {
-            Authorization: 'Bearer ' + env.RESEND_API_KEY,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            from: fromAddress,
-            to: [email],
-            subject: 'FundedNest Password Reset OTP: ' + otp,
-            html: emailHtml
-          })
-        });
-
-        const mailData = await mailRes.json().catch(() => ({}));
-        if (!mailRes.ok) {
+        const sendRes = await sendOtpEmail(env, { to: email, name: user.name, otp });
+        if (!sendRes.ok) {
           await env.DB.prepare('DELETE FROM password_resets WHERE email = ?').bind(email).run();
-          return json({
-            ok: false,
-            error: mailData.message || 'OTP email bhejne mein error aaya. Resend settings check karein.'
-          }, 502);
+          return json({ ok: false, error: sendRes.error }, 502);
         }
 
         return json({ ok: true, message: 'Aapke email par 6-digit OTP bhej diya gaya hai.' });
