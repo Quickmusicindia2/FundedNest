@@ -288,6 +288,33 @@
       if (inp && sel.value) inp.value = sel.value;
     }
 
+    async function deleteAccount(id, btn) {
+      if (btn && !btn.dataset.confirmDelete) {
+        btn.dataset.confirmDelete = '1';
+        btn.textContent = 'Confirm Delete?';
+        setTimeout(function () {
+          if (btn) {
+            delete btn.dataset.confirmDelete;
+            btn.textContent = 'Delete Account';
+          }
+        }, 3500);
+        return;
+      }
+      if (mode === 'demo') {
+        data.accounts = data.accounts.filter(function (a) { return Number(a.id) !== Number(id); });
+        saveDemoData();
+        renderAll();
+        return;
+      }
+      try {
+        await apiCall('/api/admin/accounts/' + id + '/delete', 'POST');
+        setMsg('Account #' + id + ' delete ho gaya ✅', true);
+        await connectLive();
+      } catch (err) {
+        setMsg(err.message, false);
+      }
+    }
+
     async function setPayoutStatus(id, status) {
       if (mode === 'demo') {
         const p = data.payouts.find(function (x) { return x.id === id; });
@@ -375,7 +402,8 @@
         ? '<div class="adm-row" style="border-color:rgba(234,179,8,.45);background:rgba(234,179,8,.08)"><div class="small" style="color:#facc15;font-weight:700">⚠️ DEMO PREVIEW MODE (Sample Data Only)</div><div class="small" style="margin-top:4px">Yahan approve karne se sirf preview save hota hai — aapke asli Trader Dashboard ka order approve nahi hoga. Real payment approve karne ke liye upar <b>ADMIN_SECRET</b> daal kar <b>Connect Live D1</b> dabayein.</div></div>'
         : '';
       if (currentTab === 'orders') {
-        el.innerHTML = demoBanner + (data.orders.length
+        const autoNote = '<div class="adm-row small" style="padding:10px 14px">🕒 <b>Auto-Cleanup:</b> Orders D1 aur Admin Panel mein 3 din tak rehti hain, 3 din baad automatically hat jaati hain.</div>';
+        el.innerHTML = demoBanner + autoNote + (data.orders.length
           ? data.orders.map(function (o) {
               const uidLabel = o.user_uid ? ' • UID #' + esc(o.user_uid) : '';
               return (
@@ -435,6 +463,7 @@
                 '<div class="adm-row">' +
                 '  <div class="adm-row-top"><b>' + esc(a.prog) + ' $' + Number(a.account_size).toLocaleString() + '</b><span class="adm-badge ' + esc(a.status) + '">' + esc(a.status) + '</span></div>' +
                 '  <div class="small">' + esc(a.trader_name || '') + ' (' + esc(a.trader_email || '') + ')' + uidText + ' • ' + esc(a.platform) + ' • Balance: $' + Number(a.balance).toLocaleString() + '</div>' +
+                '  <div class="adm-actions"><button type="button" class="adm-btn no" onclick="deleteAccount(' + Number(a.id) + ', this)">Delete Account</button></div>' +
                 '</div>'
               );
             }).join('')
@@ -443,7 +472,8 @@
       }
 
       if (currentTab === 'payouts') {
-        el.innerHTML = demoBanner + (data.payouts.length
+        const autoPayNote = '<div class="adm-row small" style="padding:10px 14px">🕒 <b>Auto-Cleanup:</b> Payout requests D1 aur Admin Panel mein 3 din tak rehti hain, 3 din baad automatically hat jaati hain.</div>';
+        el.innerHTML = demoBanner + autoPayNote + (data.payouts.length
           ? data.payouts.map(function (p) {
               const recName = p.recipient_name || p.trader_name || 'Trader';
               const uidTag = p.user_uid ? ' • UID #' + esc(p.user_uid) : '';

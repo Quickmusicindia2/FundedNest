@@ -73,6 +73,14 @@ function formatUid(id) {
   return id ? 999 + Number(id) : null;
 }
 
+async function pruneOldOrdersAndPayouts(env) {
+  const cutoff = Date.now() - 3 * 24 * 60 * 60 * 1000;
+  await Promise.all([
+    env.DB.prepare('DELETE FROM orders WHERE created_at < ?').bind(cutoff).run(),
+    env.DB.prepare('DELETE FROM payouts WHERE created_at < ?').bind(cutoff).run()
+  ]);
+}
+
 function escapeHtml(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, (c) => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
@@ -522,6 +530,7 @@ export default {
         }
 
         if (path === '/api/admin/overview' && method === 'GET') {
+          await pruneOldOrdersAndPayouts(env);
           const [users, orders, accounts, payouts, certificates, addresses] = await Promise.all([
             env.DB.prepare('SELECT id, (999 + id) AS uid, name, dob, email, billing_json, created_at FROM users ORDER BY id DESC').all(),
             env.DB.prepare('SELECT o.*, (999 + COALESCE(o.user_id, u.id)) AS user_uid FROM orders o LEFT JOIN users u ON u.id = o.user_id OR LOWER(u.email) = LOWER(o.email) ORDER BY o.id DESC').all(),
@@ -696,6 +705,13 @@ export default {
           await env.DB.prepare('UPDATE accounts SET balance = ?, status = ? WHERE id = ?')
             .bind(Number(body.balance || 0), String(body.status || 'active'), accId)
             .run();
+          return json({ ok: true });
+        }
+
+        const accountDeleteMatch = path.match(/^\/api\/admin\/accounts\/(\d+)\/delete$/);
+        if (accountDeleteMatch && method === 'POST') {
+          const accId = Number(accountDeleteMatch[1]);
+          await env.DB.prepare('DELETE FROM accounts WHERE id = ?').bind(accId).run();
           return json({ ok: true });
         }
 
