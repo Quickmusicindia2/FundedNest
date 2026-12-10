@@ -20,8 +20,9 @@
     <a href="dashboard.html">Dashboard</a>
     <a href="index.html">Home</a>
     <a href="rules.html">Trading Rules</a>
-    <button type="button" class="menu-item-btn" onclick="FundedNestAuth.openFinanceModal('withdrawal')">Withdrawal</button>
-    <button type="button" class="menu-item-btn" onclick="FundedNestAuth.openFinanceModal('payout')">Payout</button>
+    <button type="button" class="menu-item-btn auth-only-menu" style="display:none" onclick="FundedNestAuth.openFinanceModal('certificate')">Certificate</button>
+    <button type="button" class="menu-item-btn auth-only-menu" style="display:none" onclick="FundedNestAuth.openFinanceModal('withdrawal')">Withdrawal</button>
+    <button type="button" class="menu-item-btn auth-only-menu" style="display:none" onclick="FundedNestAuth.openFinanceModal('payout')">Payout</button>
     <button type="button" class="menu-item-btn" onclick="FundedNestAuth.openContactModal()">Contact Us</button>
     <button type="button" id="menuLogoutBtn" class="ghost" style="display:none;margin-top:10px" onclick="logoutFromPrograms()">Logout</button>
   </div>
@@ -61,7 +62,7 @@
   </section>
 
   <script src="programs-data.js?v=19"></script>
-  <script src="auth.js?v=21"></script>
+  <script src="auth.js?v=26"></script>
   <script src="crypto-checkout.js?v=23"></script>
   <script>
     const PROGRAMS = window.FUNDEDNEST_PROGRAMS;
@@ -147,6 +148,7 @@
       } catch (e) {}
 
       const user = FundedNestAuth.getCurrentUser();
+      FundedNestAuth.syncMenuAuth();
       const logoutBtn = document.getElementById('menuLogoutBtn');
       if (logoutBtn) logoutBtn.style.display = user ? 'block' : 'none';
 

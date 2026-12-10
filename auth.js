@@ -394,6 +394,14 @@
     modal.style.display = 'flex';
   }
 
+  function syncMenuAuth() {
+    const loggedIn = !!getCurrentUser();
+    global.document.querySelectorAll('.auth-only-menu').forEach(function (el) {
+      el.style.display = loggedIn ? 'block' : 'none';
+    });
+    return loggedIn;
+  }
+
   function openFinanceModal(kind, onUnauthenticated) {
     const user = getCurrentUser();
     if (!user) {
@@ -407,27 +415,52 @@
       return;
     }
 
-    const isWithdrawal = kind === 'withdrawal';
+    const configs = {
+      withdrawal: {
+        emoji: '💸',
+        title: 'Withdrawal',
+        tag: 'WITHDRAWAL REQUESTS',
+        rows: [
+          ['Trader', user.name],
+          ['Withdrawable Balance', '$0.00'],
+          ['Supported Methods', 'Crypto (USDT) / Binance'],
+          ['Status', 'No Active Funded Account']
+        ],
+        desc: 'Withdrawal request bhejne ke liye pehle active funded account hona zaroori hai. Evaluation pass karne ya Instant Funding start karne ke baad aap yahan se withdrawal kar sakte hain.'
+      },
+      payout: {
+        emoji: '💰',
+        title: 'Payouts',
+        tag: 'REWARD SPLIT & HISTORY',
+        rows: [
+          ['Trader', user.name],
+          ['Reward Split', '90% Trader Share'],
+          ['Processing Speed', 'Within Hours'],
+          ['Payout History', 'No payouts yet']
+        ],
+        desc: 'FundedNest par qualifying trading days aur profit target complete karne ke baad aap 90% reward split ke saath payout claim kar sakte hain.'
+      },
+      certificate: {
+        emoji: '📜',
+        title: 'Certificate',
+        tag: 'FUNDED TRADER CERTIFICATES',
+        rows: [
+          ['Trader', user.name],
+          ['Earned Certificates', '0 Certificates'],
+          ['Evaluation Status', 'Not Passed Yet'],
+          ['Payout Certificate', 'Available after 1st Payout']
+        ],
+        desc: 'Evaluation pass karne ya apna pehla funded payout receive karne ke baad aapke verified FundedNest certificates yahan unlock honge.'
+      }
+    };
+
+    const cfg = configs[kind] || configs.payout;
     renderSheet({
-      emoji: isWithdrawal ? '💸' : '💰',
-      title: isWithdrawal ? 'Withdrawal' : 'Payouts',
-      tag: isWithdrawal ? 'WITHDRAWAL REQUESTS' : 'REWARD SPLIT & HISTORY',
-      rows: isWithdrawal
-        ? [
-            ['Trader', user.name],
-            ['Withdrawable Balance', '$0.00'],
-            ['Supported Methods', 'Crypto (USDT) / Binance'],
-            ['Status', 'No Active Funded Account']
-          ]
-        : [
-            ['Trader', user.name],
-            ['Reward Split', '90% Trader Share'],
-            ['Processing Speed', 'Within Hours'],
-            ['Payout History', 'No payouts yet']
-          ],
-      desc: isWithdrawal
-        ? 'Withdrawal request bhejne ke liye pehle active funded account hona zaroori hai. Evaluation pass karne ya Instant Funding start karne ke baad aap yahan se withdrawal kar sakte hain.'
-        : 'FundedNest par qualifying trading days aur profit target complete karne ke baad aap 90% reward split ke saath payout claim kar sakte hain.',
+      emoji: cfg.emoji,
+      title: cfg.title,
+      tag: cfg.tag,
+      rows: cfg.rows,
+      desc: cfg.desc,
       actions: [
         {
           label: 'Start Evaluation →',
@@ -495,6 +528,7 @@
     closeProfile,
     openFinanceModal,
     closeFinanceModal,
-    openContactModal
+    openContactModal,
+    syncMenuAuth
   };
 })(window);

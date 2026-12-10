@@ -122,6 +122,7 @@ function updateAuthUI(){
   let menuAuthBtn=document.getElementById('menuAuthBtn');
   let menuLogoutBtn=document.getElementById('menuLogoutBtn');
 
+  if(window.FundedNestAuth && FundedNestAuth.syncMenuAuth) FundedNestAuth.syncMenuAuth();
   if(menuAuthBtn) menuAuthBtn.innerText = user ? 'Dashboard →' : 'Sign In →';
   if(menuLogoutBtn) menuLogoutBtn.style.display = user ? 'block' : 'none';
   render();
