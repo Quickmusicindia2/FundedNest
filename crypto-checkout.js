@@ -158,9 +158,15 @@
     const mailEl = box.querySelector('#crMailing');
     const nextBtn = box.querySelector('#crBeforeNext');
     const errEl = box.querySelector('#crBeforeErr');
+    const couponInput = box.querySelector('#crCoupon');
+    const applyBtn = box.querySelector('#crApplyCoupon');
     const couponMsg = box.querySelector('#crCouponMsg');
 
     function syncCouponUI() {
+      const typed = couponInput.value.trim().toUpperCase();
+      const isApplied = state.discount > 0 && typed === state.coupon;
+      applyBtn.textContent = isApplied ? 'Applied ✓' : 'Apply';
+      applyBtn.classList.toggle('applied', isApplied);
       if (state.discount > 0) {
         couponMsg.style.color = '#22c55e';
         couponMsg.textContent = state.coupon + ' applied: 10% OFF (-$' + formatUsd(state.discount) + ')';
@@ -173,8 +179,15 @@
     }
     syncCouponUI();
 
-    box.querySelector('#crApplyCoupon').addEventListener('click', function () {
-      const code = box.querySelector('#crCoupon').value.trim().toUpperCase();
+    couponInput.addEventListener('input', function () {
+      const typed = couponInput.value.trim().toUpperCase();
+      const isApplied = state.discount > 0 && typed === state.coupon;
+      applyBtn.textContent = isApplied ? 'Applied ✓' : 'Apply';
+      applyBtn.classList.toggle('applied', isApplied);
+    });
+
+    applyBtn.addEventListener('click', function () {
+      const code = couponInput.value.trim().toUpperCase();
       state.coupon = code;
       if (!code) {
         state.discount = 0;
@@ -186,6 +199,8 @@
         syncCouponUI();
       } else {
         state.discount = 0;
+        applyBtn.textContent = 'Apply';
+        applyBtn.classList.remove('applied');
         couponMsg.style.color = '#f87171';
         couponMsg.textContent = 'Invalid coupon code — use FNEST10 for 10% OFF.';
         nextBtn.textContent = 'Continue • $' + getTotalFee() + ' →';
