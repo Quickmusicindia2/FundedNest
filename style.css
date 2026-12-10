@@ -831,6 +831,34 @@ body.light .auth-link {
   color: #6d28d9;
 }
 
+.auth-create-btn {
+  width: 100%;
+  padding: 12px;
+  margin-top: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-create-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+body.light .auth-create-btn {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+body.light .auth-create-btn:hover {
+  background: #e2e8f0;
+}
+
 .close {
   position: absolute;
   right: 16px;

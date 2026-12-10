@@ -51,18 +51,19 @@ function switchAuth(mode){
   authMode = mode==='signup' ? 'signup' : (mode==='forgot' ? 'forgot' : 'login');
   let isForgot = authMode==='forgot';
   let isSignup = authMode==='signup';
+  let isLogin = authMode==='login';
 
-  let switchWrap=document.getElementById('authSwitchWrap');
-  let mainFields=document.getElementById('authMainFields');
+  let loginFields=document.getElementById('loginFields');
   let signupFields=document.getElementById('signupFields');
   let forgotFields=document.getElementById('forgotFields');
-  let forgotRow=document.getElementById('forgotRow');
+  let createWrap=document.getElementById('createAccountWrap');
+  let backLoginWrap=document.getElementById('backToLoginWrap');
 
-  if(switchWrap) switchWrap.style.display = isForgot ? 'none' : 'flex';
-  if(mainFields) mainFields.style.display = isForgot ? 'none' : 'block';
+  if(loginFields) loginFields.style.display = isLogin ? 'block' : 'none';
   if(signupFields) signupFields.style.display = isSignup ? 'block' : 'none';
-  if(forgotRow) forgotRow.style.display = authMode==='login' ? 'block' : 'none';
   if(forgotFields) forgotFields.style.display = isForgot ? 'block' : 'none';
+  if(createWrap) createWrap.style.display = isLogin ? 'block' : 'none';
+  if(backLoginWrap) backLoginWrap.style.display = isSignup ? 'block' : 'none';
 
   let titleEl=document.getElementById('authTitle');
   let subEl=document.getElementById('authSub');
@@ -86,19 +87,24 @@ function switchAuth(mode){
     if(titleEl) titleEl.innerText = 'Reset your password';
     if(subEl) subEl.innerText = 'Email par 6-digit OTP mangwa kar password reset karein';
     if(btnEl){ btnEl.disabled = false; btnEl.innerText = 'Send OTP →'; }
+  } else if(isSignup){
+    ['authName','authDob','signupEmail','signupPass'].forEach(function(id){
+      let el=document.getElementById(id);
+      if(el) el.value='';
+    });
+    let sPassEl=document.getElementById('signupPass');
+    let sBtnEl=document.getElementById('toggleSignupPassBtn');
+    if(sPassEl) sPassEl.type='password';
+    if(sBtnEl) sBtnEl.innerText='Show';
+    if(titleEl) titleEl.innerText = 'Create an Account';
+    if(subEl) subEl.innerText = 'Naya FundedNest account banayein';
+    if(btnEl){ btnEl.disabled = false; btnEl.innerText = 'Sign Up →'; }
   } else {
-    if(titleEl) titleEl.innerText = isSignup ? 'Create your account' : 'Welcome to FundedNest';
-    if(subEl) subEl.innerText = 'Email se account banao ya login karo';
-    if(btnEl){ btnEl.disabled = false; btnEl.innerText = isSignup ? 'Sign Up →' : 'Login →'; }
+    if(titleEl) titleEl.innerText = 'Welcome to FundedNest';
+    if(subEl) subEl.innerText = 'Apne account mein login karein';
+    if(btnEl){ btnEl.disabled = false; btnEl.innerText = 'Login →'; }
   }
 
-  let tabLogin=document.getElementById('tabLogin');
-  let tabSignup=document.getElementById('tabSignup');
-  if(tabLogin) tabLogin.classList.toggle('active', authMode==='login');
-  if(tabSignup) tabSignup.classList.toggle('active', isSignup);
-
-  let passEl=document.getElementById('authPass');
-  if(passEl) passEl.setAttribute('autocomplete', isSignup ? 'new-password' : 'current-password');
   setAuthMessage('', false);
 }
 
@@ -193,13 +199,14 @@ async function handleAuth(){
     return;
   }
 
-  let email=document.getElementById('authEmail').value;
-  let pass=document.getElementById('authPass').value;
+  let isSignup = authMode==='signup';
+  let email=document.getElementById(isSignup ? 'signupEmail' : 'authEmail').value;
+  let pass=document.getElementById(isSignup ? 'signupPass' : 'authPass').value;
   let name=document.getElementById('authName') ? document.getElementById('authName').value : '';
   let dob=document.getElementById('authDob') ? document.getElementById('authDob').value : '';
 
   if(btn){ btn.disabled=true; btn.innerText='Please wait...'; }
-  let res = authMode==='signup'
+  let res = isSignup
     ? await FundedNestAuth.register({ name: name, dob: dob, email: email, pass: pass })
     : await FundedNestAuth.login({ email: email, pass: pass });
 
@@ -207,7 +214,7 @@ async function handleAuth(){
     if(btn){ btn.disabled=false; btn.innerText=prevLabel; }
     setAuthMessage(res.error, false);
     if(authMode==='login' && /Sign Up/i.test(res.error)){
-      setAuthMessage('D1 database mein ye account abhi nahi hai — ek baar Sign Up kar lein.', false);
+      setAuthMessage('Account nahi mila — neeche Create an Account par click karein.', false);
     }
     return;
   }

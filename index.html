@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FundedNest — Scale Up Your Trading | Up to $100K | 90% Reward Split</title>
-<link rel="icon" type="image/svg+xml" href="logo.svg?v=28">
-<link rel="stylesheet" href="style.css?v=28">
+<link rel="icon" type="image/svg+xml" href="logo.svg?v=29">
+<link rel="stylesheet" href="style.css?v=29">
 <script src="auth.js?v=28"></script>
 <script>if(window.FundedNestAuth&&FundedNestAuth.getCurrentUser()){window.location.replace('dashboard.html');}</script>
 </head>
@@ -58,16 +58,17 @@
 
 <div id="loginModal" class="modal"><div class="modal-box auth-modal-box">
 <button type="button" class="close" onclick="hideLogin()">✕</button>
-<div style="text-align:center"><img src="logo.svg?v=28" alt="FundedNest" style="width:42px;height:42px;border-radius:12px;margin:0 auto 6px;display:block"><h3 id="authTitle">Welcome to FundedNest</h3><p id="authSub" class="small auth-sub">Email se account banao ya login karo</p></div>
-<div id="authSwitchWrap" class="auth-switch">
-<button type="button" id="tabLogin" class="auth-tab active" onclick="switchAuth('login')">Login</button>
-<button type="button" id="tabSignup" class="auth-tab" onclick="switchAuth('signup')">Sign Up</button>
-</div>
-<div id="authMainFields">
-<div id="signupFields" style="display:none"><div class="input"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> <input id="authName" placeholder="Full Name" autocomplete="name"></div><div class="input"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> <span class="auth-sub" style="font-size:13px;white-space:nowrap;margin-top:0">Birthday:</span> <input id="authDob" type="date" aria-label="Birthday Date"></div></div>
+<div style="text-align:center"><img src="logo.svg?v=29" alt="FundedNest" style="width:42px;height:42px;border-radius:12px;margin:0 auto 6px;display:block"><h3 id="authTitle">Welcome to FundedNest</h3><p id="authSub" class="small auth-sub">Apne account mein login karein</p></div>
+<div id="loginFields" style="margin-top:14px">
 <div class="input"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg> <input id="authEmail" type="email" placeholder="your@email.com" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
 <div class="input"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> <input id="authPass" type="password" placeholder="Password (min 6 chars)" autocomplete="current-password"><button type="button" id="togglePassBtn" onclick="togglePassVisibility('authPass','togglePassBtn')">Show</button></div>
 <div id="forgotRow" style="text-align:right;margin:-4px 0 8px"><button type="button" class="auth-link" onclick="switchAuth('forgot')">Forgot Password?</button></div>
+</div>
+<div id="signupFields" style="display:none;margin-top:14px">
+<div class="input"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> <input id="authName" placeholder="Full Name" autocomplete="off"></div>
+<div class="input"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> <span class="auth-sub" style="font-size:13px;white-space:nowrap;margin-top:0">Birthday:</span> <input id="authDob" type="date" aria-label="Birthday Date"></div>
+<div class="input"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg> <input id="signupEmail" name="new_account_email" type="email" placeholder="your@email.com" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
+<div class="input"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> <input id="signupPass" name="new_account_password" type="password" placeholder="Password (min 6 chars)" autocomplete="new-password"><button type="button" id="toggleSignupPassBtn" onclick="togglePassVisibility('signupPass','toggleSignupPassBtn')">Show</button></div>
 </div>
 <div id="forgotFields" style="display:none;margin-top:14px">
 <div class="input"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg> <input id="forgotEmail" type="email" placeholder="Registered email daalo" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
@@ -82,6 +83,12 @@
 </div>
 <p id="authMsg" class="small" style="color:#dc2626;min-height:18px;text-align:center"></p>
 <button type="button" id="authBtn" onclick="handleAuth()" style="width:100%;padding:14px;border:none;border-radius:12px;background:#ccff00;color:#000;font-weight:800;cursor:pointer;font-size:16px">Login →</button>
+<div id="createAccountWrap">
+<button type="button" class="auth-create-btn" onclick="switchAuth('signup')">Create an Account</button>
+</div>
+<div id="backToLoginWrap" style="display:none;text-align:center;margin-top:12px">
+<button type="button" class="auth-link" onclick="switchAuth('login')">Already have an account? Login →</button>
+</div>
 <p class="small auth-sub" style="text-align:center;margin-top:12px">Secured by FundedNest Cloud Auth (Cloudflare D1)</p>
 </div></div>
 <div id="infoModal" class="modal" style="z-index:9999"><div class="modal-box">
@@ -90,4 +97,4 @@
 <div id="infoBody" style="color:#333;font-size:14px;line-height:1.65;margin-bottom:16px;max-height:55vh;overflow-y:auto;padding-right:4px"></div>
 <button type="button" id="infoActionBtn" style="width:100%;padding:14px;border:none;border-radius:12px;background:#ccff00;color:#000;font-weight:800;cursor:pointer;font-size:15px"></button>
 </div></div>
-<script src="programs-data.js?v=19"></script><script src="script.js?v=28"></script></body></html>
+<script src="programs-data.js?v=19"></script><script src="script.js?v=29"></script></body></html>
