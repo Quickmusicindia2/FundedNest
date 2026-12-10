@@ -1,0 +1,362 @@
+/**
+ * FundedNest Cloudflare Worker API (D1-backed, no R2 / no card required).
+ * Bindings required in Cloudflare Dashboard:
+ *   - D1 Database binding: DB -> fundednest-db
+ *   - Secret / Env variable: ADMIN_SECRET -> your strong admin password
+ */
+
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Key'
+};
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...CORS_HEADERS }
+  });
+}
+
+function toHex(buf) {
+  return Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function fromHex(hex) {
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i++) {
+    bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return bytes;
+}
+
+function constantTimeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+async function hashPassword(password, saltHex) {
+  const salt = saltHex ? fromHex(saltHex) : crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+    key,
+    256
+  );
+  return { salt: toHex(salt), hash: toHex(bits) };
+}
+
+async function readJson(request) {
+  try {
+    return await request.json();
+  } catch {
+    return null;
+  }
+}
+
+async function getSessionUser(request, env) {
+  const auth = request.headers.get('Authorization') || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (!token) return null;
+
+  const now = Date.now();
+  const row = await env.DB.prepare(
+    'SELECT u.id, u.name, u.dob, u.email, u.created_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > ?'
+  )
+    .bind(token, now)
+    .first();
+
+  return row ? { token, user: row } : null;
+}
+
+function isAdmin(request, env) {
+  const secret = env.ADMIN_SECRET || '';
+  if (!secret) return false;
+  const provided = request.headers.get('X-Admin-Key') || '';
+  return constantTimeEqual(provided, secret);
+}
+
+export default {
+  async fetch(request, env) {
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
+
+    if (!env.DB) {
+      return json({ ok: false, error: 'D1 binding "DB" configure nahi hai.' }, 500);
+    }
+
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/+$/, '') || '/';
+    const method = request.method;
+
+    try {
+      if (path === '/api/health' && method === 'GET') {
+        return json({ ok: true, service: 'fundednest-api', d1: true });
+      }
+
+      // ===== TRADER AUTH =====
+      if (path === '/api/auth/register' && method === 'POST') {
+        const body = await readJson(request);
+        if (!body) return json({ ok: false, error: 'Invalid JSON body' }, 400);
+
+        const name = String(body.name || '').trim();
+        const dob = String(body.dob || '').trim();
+        const email = String(body.email || '').trim().toLowerCase();
+        const pass = String(body.pass || '');
+
+        if (!name) return json({ ok: false, error: 'Apna naam daalo.' }, 400);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) return json({ ok: false, error: 'Sahi birthday date select karo.' }, 400);
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ ok: false, error: 'Sahi email address daalo.' }, 400);
+        if (pass.length < 6) return json({ ok: false, error: 'Password kam se kam 6 characters ka hona chahiye.' }, 400);
+
+        const existing = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
+        if (existing) return json({ ok: false, error: 'Ye email pehle se registered hai. Login karo.' }, 409);
+
+        const { salt, hash } = await hashPassword(pass);
+        const now = Date.now();
+        const ins = await env.DB.prepare(
+          'INSERT INTO users (name, dob, email, pass_hash, pass_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+        )
+          .bind(name, dob, email, hash, salt, now)
+          .run();
+
+        const userId = ins.meta.last_row_id;
+        const token = crypto.randomUUID() + '-' + toHex(crypto.getRandomValues(new Uint8Array(16)));
+        await env.DB.prepare('INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
+          .bind(token, userId, now, now + 30 * 24 * 60 * 60 * 1000)
+          .run();
+
+        return json({ ok: true, token, user: { id: userId, name, dob, email, created: now } });
+      }
+
+      if (path === '/api/auth/login' && method === 'POST') {
+        const body = await readJson(request);
+        if (!body) return json({ ok: false, error: 'Invalid JSON body' }, 400);
+
+        const email = String(body.email || '').trim().toLowerCase();
+        const pass = String(body.pass || '');
+        const user = await env.DB.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
+        if (!user) return json({ ok: false, error: 'Account nahi mila. Pehle Sign Up karo.' }, 401);
+
+        const check = await hashPassword(pass, user.pass_salt);
+        if (!constantTimeEqual(check.hash, user.pass_hash)) {
+          return json({ ok: false, error: 'Galat password hai.' }, 401);
+        }
+
+        const now = Date.now();
+        const token = crypto.randomUUID() + '-' + toHex(crypto.getRandomValues(new Uint8Array(16)));
+        await env.DB.prepare('INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
+          .bind(token, user.id, now, now + 30 * 24 * 60 * 60 * 1000)
+          .run();
+
+        return json({
+          ok: true,
+          token,
+          user: { id: user.id, name: user.name, dob: user.dob, email: user.email, created: user.created_at }
+        });
+      }
+
+      if (path === '/api/auth/logout' && method === 'POST') {
+        const session = await getSessionUser(request, env);
+        if (session) {
+          await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(session.token).run();
+        }
+        return json({ ok: true });
+      }
+
+      if (path === '/api/auth/me' && method === 'GET') {
+        const session = await getSessionUser(request, env);
+        if (!session) return json({ ok: false, error: 'Unauthorized' }, 401);
+        const u = session.user;
+        return json({ ok: true, user: { id: u.id, name: u.name, dob: u.dob, email: u.email, created: u.created_at } });
+      }
+
+      // ===== TRADER ORDERS, DASHBOARD & PAYOUTS =====
+      if (path === '/api/orders' && method === 'POST') {
+        const body = await readJson(request);
+        if (!body) return json({ ok: false, error: 'Invalid JSON body' }, 400);
+
+        const session = await getSessionUser(request, env);
+        const email = String((session && session.user.email) || body.email || '').trim().toLowerCase();
+        const traderName = String((session && session.user.name) || body.traderName || '').trim();
+        if (!email || !traderName) return json({ ok: false, error: 'Trader name and email required.' }, 400);
+
+        const now = Date.now();
+        const ins = await env.DB.prepare(
+          'INSERT INTO orders (user_id, email, trader_name, prog, amt, platform, base_fee, coupon, discount, total_fee, coin, network, billing_json, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )
+          .bind(
+            session ? session.user.id : null,
+            email,
+            traderName,
+            String(body.prog || 'Instant'),
+            Number(body.amt || 5000),
+            String(body.platform || 'MetaTrader 5'),
+            Number(body.baseFee || 49),
+            String(body.coupon || ''),
+            Number(body.discount || 0),
+            Number(body.totalFee || 44.1),
+            String(body.coin || 'USDT'),
+            String(body.network || 'BNB Chain'),
+            JSON.stringify(body.billing || {}),
+            'pending',
+            now
+          )
+          .run();
+
+        return json({ ok: true, orderId: ins.meta.last_row_id, status: 'pending' });
+      }
+
+      if (path === '/api/dashboard' && method === 'GET') {
+        const session = await getSessionUser(request, env);
+        if (!session) return json({ ok: false, error: 'Unauthorized' }, 401);
+
+        const uid = session.user.id;
+        const [accounts, orders, payouts, certificates] = await Promise.all([
+          env.DB.prepare('SELECT * FROM accounts WHERE user_id = ? ORDER BY id DESC').bind(uid).all(),
+          env.DB.prepare('SELECT id, prog, amt, platform, total_fee, coin, network, status, created_at FROM orders WHERE user_id = ? ORDER BY id DESC').bind(uid).all(),
+          env.DB.prepare('SELECT * FROM payouts WHERE user_id = ? ORDER BY id DESC').bind(uid).all(),
+          env.DB.prepare('SELECT * FROM certificates WHERE user_id = ? ORDER BY id DESC').bind(uid).all()
+        ]);
+
+        return json({
+          ok: true,
+          accounts: accounts.results || [],
+          orders: orders.results || [],
+          payouts: payouts.results || [],
+          certificates: certificates.results || []
+        });
+      }
+
+      if (path === '/api/payouts' && method === 'POST') {
+        const session = await getSessionUser(request, env);
+        if (!session) return json({ ok: false, error: 'Unauthorized' }, 401);
+
+        const body = await readJson(request);
+        if (!body) return json({ ok: false, error: 'Invalid JSON body' }, 400);
+        const amount = Number(body.amount || 0);
+        const methodName = String(body.method || 'Crypto (USDT)');
+        const wallet = String(body.wallet || '').trim();
+        if (amount <= 0 || !wallet) return json({ ok: false, error: 'Valid amount and wallet address required.' }, 400);
+
+        const ins = await env.DB.prepare(
+          'INSERT INTO payouts (user_id, account_id, amount, method, wallet_address, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        )
+          .bind(session.user.id, body.accountId ? Number(body.accountId) : null, amount, methodName, wallet, 'pending', Date.now())
+          .run();
+
+        return json({ ok: true, payoutId: ins.meta.last_row_id });
+      }
+
+      // ===== ADMIN API (Protected by ADMIN_SECRET) =====
+      if (path.startsWith('/api/admin')) {
+        if (!env.ADMIN_SECRET) {
+          return json({ ok: false, error: 'Worker mein ADMIN_SECRET set nahi hai.' }, 500);
+        }
+        if (!isAdmin(request, env)) {
+          return json({ ok: false, error: 'Invalid Admin Secret Key.' }, 401);
+        }
+
+        if (path === '/api/admin/overview' && method === 'GET') {
+          const [users, orders, accounts, payouts, certificates] = await Promise.all([
+            env.DB.prepare('SELECT id, name, dob, email, created_at FROM users ORDER BY id DESC').all(),
+            env.DB.prepare('SELECT * FROM orders ORDER BY id DESC').all(),
+            env.DB.prepare('SELECT a.*, u.name AS trader_name, u.email AS trader_email FROM accounts a JOIN users u ON u.id = a.user_id ORDER BY a.id DESC').all(),
+            env.DB.prepare('SELECT p.*, u.name AS trader_name, u.email AS trader_email FROM payouts p JOIN users u ON u.id = p.user_id ORDER BY p.id DESC').all(),
+            env.DB.prepare('SELECT c.*, u.name AS trader_name, u.email AS trader_email FROM certificates c JOIN users u ON u.id = c.user_id ORDER BY c.id DESC').all()
+          ]);
+          return json({
+            ok: true,
+            users: users.results || [],
+            orders: orders.results || [],
+            accounts: accounts.results || [],
+            payouts: payouts.results || [],
+            certificates: certificates.results || []
+          });
+        }
+
+        const orderApproveMatch = path.match(/^\/api\/admin\/orders\/(\d+)\/approve$/);
+        if (orderApproveMatch && method === 'POST') {
+          const orderId = Number(orderApproveMatch[1]);
+          const order = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(orderId).first();
+          if (!order) return json({ ok: false, error: 'Order not found' }, 404);
+          if (order.status === 'approved') return json({ ok: true, already: true });
+
+          await env.DB.prepare('UPDATE orders SET status = ? WHERE id = ?').bind('approved', orderId).run();
+          let uid = order.user_id;
+          if (!uid) {
+            const u = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(order.email).first();
+            uid = u ? u.id : null;
+          }
+          if (uid) {
+            const dailyLoss = order.prog === 'Two-Step' || order.prog === 'One-Step' ? 5 : 3;
+            await env.DB.prepare(
+              'INSERT INTO accounts (user_id, order_id, prog, account_size, platform, balance, daily_loss_pct, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            )
+              .bind(uid, orderId, order.prog, order.amt, order.platform, order.amt, dailyLoss, 'active', Date.now())
+              .run();
+          }
+          return json({ ok: true });
+        }
+
+        const orderRejectMatch = path.match(/^\/api\/admin\/orders\/(\d+)\/reject$/);
+        if (orderRejectMatch && method === 'POST') {
+          const orderId = Number(orderRejectMatch[1]);
+          await env.DB.prepare('UPDATE orders SET status = ? WHERE id = ?').bind('rejected', orderId).run();
+          return json({ ok: true });
+        }
+
+        const accountUpdateMatch = path.match(/^\/api\/admin\/accounts\/(\d+)\/update$/);
+        if (accountUpdateMatch && method === 'POST') {
+          const accId = Number(accountUpdateMatch[1]);
+          const body = await readJson(request);
+          if (!body) return json({ ok: false, error: 'Invalid JSON' }, 400);
+          await env.DB.prepare('UPDATE accounts SET balance = ?, status = ? WHERE id = ?')
+            .bind(Number(body.balance || 0), String(body.status || 'active'), accId)
+            .run();
+          return json({ ok: true });
+        }
+
+        const payoutStatusMatch = path.match(/^\/api\/admin\/payouts\/(\d+)\/status$/);
+        if (payoutStatusMatch && method === 'POST') {
+          const payoutId = Number(payoutStatusMatch[1]);
+          const body = await readJson(request);
+          if (!body) return json({ ok: false, error: 'Invalid JSON' }, 400);
+          await env.DB.prepare('UPDATE payouts SET status = ? WHERE id = ?')
+            .bind(String(body.status || 'paid'), payoutId)
+            .run();
+          return json({ ok: true });
+        }
+
+        if (path === '/api/admin/certificates' && method === 'POST') {
+          const body = await readJson(request);
+          if (!body) return json({ ok: false, error: 'Invalid JSON' }, 400);
+          const email = String(body.email || '').trim().toLowerCase();
+          const user = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
+          if (!user) return json({ ok: false, error: 'Trader email nahi mila.' }, 404);
+          await env.DB.prepare(
+            'INSERT INTO certificates (user_id, title, prog, amount, issued_at) VALUES (?, ?, ?, ?, ?)'
+          )
+            .bind(user.id, String(body.title || 'Funded Trader Certificate'), String(body.prog || 'Instant'), Number(body.amount || 0), Date.now())
+            .run();
+          return json({ ok: true });
+        }
+      }
+
+      return json({ ok: false, error: 'Route not found' }, 404);
+    } catch (err) {
+      return json({ ok: false, error: err && err.message ? err.message : 'Server error' }, 500);
+    }
+  }
+};

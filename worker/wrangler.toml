@@ -1,0 +1,8 @@
+name = "fundednest"
+main = "worker.js"
+compatibility_date = "2026-12-10"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "fundednest"
+database_id = "c38dca53-e30a-4acb-9d9e-ebb4fab08c05"

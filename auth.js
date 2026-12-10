@@ -1,10 +1,10 @@
 /**
- * Local authentication layer for FundedNest (localStorage-backed with in-memory fallback).
- * Designed as a clean interface so Firebase/Cloudflare auth can replace it later without changing UI code.
+ * Authentication and API client for FundedNest (backed by Cloudflare Worker + D1).
  */
 (function (global) {
-  const USERS_KEY = 'fn-users';
-  const SESSION_KEY = 'fn-session';
+  const API_BASE = 'https://fundednest.fundednestsupport.workers.dev';
+  const TOKEN_KEY = 'fn-token';
+  const USER_KEY = 'fn-user';
   const PLAN_KEY = 'fn-selected-plan';
   const memoryStore = {};
 
@@ -62,26 +62,47 @@
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   }
 
-  function getUsers() {
-    const data = readStorage(USERS_KEY, {});
-    return data && typeof data === 'object' ? data : {};
+  function getToken() {
+    return readRaw(TOKEN_KEY);
   }
 
   function getCurrentUser() {
-    const email = normalizeEmail(readRaw(SESSION_KEY));
-    if (!email) return null;
-    const users = getUsers();
-    const record = users[email];
-    if (!record) {
-      removeRaw(SESSION_KEY);
-      return null;
+    const token = getToken();
+    const user = readStorage(USER_KEY, null);
+    if (!token || !user || !user.email) return null;
+    return user;
+  }
+
+  function saveSession(token, user) {
+    if (token) writeRaw(TOKEN_KEY, token);
+    if (user) writeStorage(USER_KEY, user);
+  }
+
+  function clearSession() {
+    removeRaw(TOKEN_KEY);
+    removeRaw(USER_KEY);
+  }
+
+  async function apiFetch(path, opts) {
+    const options = opts || {};
+    const headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
+    const token = getToken();
+    if (token && !headers.Authorization) {
+      headers.Authorization = 'Bearer ' + token;
     }
-    return {
-      email: email,
-      name: record.name || email.split('@')[0],
-      dob: record.dob || null,
-      created: record.created || null
-    };
+    const res = await global.fetch(API_BASE + path, {
+      method: options.method || 'GET',
+      headers: headers,
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      keepalive: !!options.keepalive
+    });
+    const data = await res.json().catch(function () {
+      return { ok: false, error: 'Invalid server response' };
+    });
+    if (!res.ok && data.ok !== false) {
+      data.ok = false;
+    }
+    return data;
   }
 
   function isValidDob(dob) {
@@ -99,7 +120,7 @@
     return dob <= todayIso && parts[0] >= 1900;
   }
 
-  function register({ name, dob, email, pass }) {
+  async function register({ name, dob, email, pass }) {
     const cleanName = String(name || '').trim();
     const cleanDob = String(dob || '').trim();
     const cleanEmail = normalizeEmail(email);
@@ -111,56 +132,70 @@
     if (!isValidEmail(cleanEmail)) return { ok: false, error: 'Sahi email address daalo.' };
     if (password.length < 6) return { ok: false, error: 'Password kam se kam 6 characters ka hona chahiye.' };
 
-    const users = getUsers();
-    if (users[cleanEmail]) {
-      return { ok: false, error: 'Ye email pehle se registered hai. Login karo.' };
+    try {
+      const data = await apiFetch('/api/auth/register', {
+        method: 'POST',
+        body: { name: cleanName, dob: cleanDob, email: cleanEmail, pass: password }
+      });
+      if (!data.ok) return { ok: false, error: data.error || 'Sign up failed.' };
+      saveSession(data.token, data.user);
+      return { ok: true, user: data.user };
+    } catch (e) {
+      return { ok: false, error: 'Network error — dubara try karo.' };
     }
-
-    users[cleanEmail] = {
-      name: cleanName,
-      dob: cleanDob,
-      pass: password,
-      created: Date.now()
-    };
-    writeStorage(USERS_KEY, users);
-    writeRaw(SESSION_KEY, cleanEmail);
-
-    return {
-      ok: true,
-      user: { email: cleanEmail, name: cleanName, dob: cleanDob, created: users[cleanEmail].created }
-    };
   }
 
-  function login({ email, pass }) {
+  async function login({ email, pass }) {
     const cleanEmail = normalizeEmail(email);
     const password = String(pass || '');
 
     if (!isValidEmail(cleanEmail)) return { ok: false, error: 'Sahi email address daalo.' };
     if (password.length < 6) return { ok: false, error: 'Password kam se kam 6 characters ka hona chahiye.' };
 
-    const users = getUsers();
-    const record = users[cleanEmail];
-    if (!record) {
-      return { ok: false, error: 'Account nahi mila. Pehle Sign Up karo.' };
+    try {
+      const data = await apiFetch('/api/auth/login', {
+        method: 'POST',
+        body: { email: cleanEmail, pass: password }
+      });
+      if (!data.ok) return { ok: false, error: data.error || 'Login failed.' };
+      saveSession(data.token, data.user);
+      return { ok: true, user: data.user };
+    } catch (e) {
+      return { ok: false, error: 'Network error — dubara try karo.' };
     }
-    if (record.pass !== password) {
-      return { ok: false, error: 'Galat password hai.' };
-    }
+  }
 
-    writeRaw(SESSION_KEY, cleanEmail);
-    return {
-      ok: true,
-      user: {
-        email: cleanEmail,
-        name: record.name || cleanEmail.split('@')[0],
-        dob: record.dob || null,
-        created: record.created || null
+  async function refreshSession() {
+    if (!getToken()) return null;
+    try {
+      const data = await apiFetch('/api/auth/me', { method: 'GET' });
+      if (data.ok && data.user) {
+        writeStorage(USER_KEY, data.user);
+        return data.user;
       }
-    };
+      if (data.error === 'Unauthorized') clearSession();
+      return getCurrentUser();
+    } catch (e) {
+      return getCurrentUser();
+    }
+  }
+
+  async function fetchDashboard() {
+    if (!getToken()) return { ok: false, accounts: [], orders: [], payouts: [], certificates: [] };
+    try {
+      return await apiFetch('/api/dashboard', { method: 'GET' });
+    } catch (e) {
+      return { ok: false, error: e.message, accounts: [], orders: [], payouts: [], certificates: [] };
+    }
   }
 
   function logout() {
-    removeRaw(SESSION_KEY);
+    if (getToken()) {
+      try {
+        apiFetch('/api/auth/logout', { method: 'POST', keepalive: true });
+      } catch (e) {}
+    }
+    clearSession();
   }
 
   function requireAuth(redirectUrl = 'index.html') {
@@ -402,7 +437,7 @@
     return loggedIn;
   }
 
-  function openFinanceModal(kind, onUnauthenticated) {
+  async function openFinanceModal(kind, onUnauthenticated) {
     const user = getCurrentUser();
     if (!user) {
       const menu = global.document.getElementById('menu');
@@ -415,6 +450,12 @@
       return;
     }
 
+    const dash = await fetchDashboard();
+    const accounts = dash.accounts || [];
+    const payouts = dash.payouts || [];
+    const certs = dash.certificates || [];
+    const activeAcc = accounts.find(function (a) { return a.status === 'active'; });
+
     const configs = {
       withdrawal: {
         emoji: '💸',
@@ -422,11 +463,13 @@
         tag: 'WITHDRAWAL REQUESTS',
         rows: [
           ['Trader', user.name],
-          ['Withdrawable Balance', '$0.00'],
-          ['Supported Methods', 'Crypto (USDT) / Binance'],
-          ['Status', 'No Active Funded Account']
+          ['Active Account', activeAcc ? activeAcc.prog + ' $' + Number(activeAcc.account_size).toLocaleString() : 'None'],
+          ['Account Balance', activeAcc ? '$' + Number(activeAcc.balance).toLocaleString() : '$0.00'],
+          ['Supported Methods', 'Crypto (USDT) / Binance']
         ],
-        desc: 'Withdrawal request bhejne ke liye pehle active funded account hona zaroori hai. Evaluation pass karne ya Instant Funding start karne ke baad aap yahan se withdrawal kar sakte hain.'
+        desc: activeAcc
+          ? 'Aapka funded account active hai. Evaluation targets meet karne par aap support@fundednest / dashboard se withdrawal request bhej sakte hain.'
+          : 'Withdrawal request bhejne ke liye pehle active funded account hona zaroori hai. Order approve hone ke baad account yahan active hoga.'
       },
       payout: {
         emoji: '💰',
@@ -435,8 +478,8 @@
         rows: [
           ['Trader', user.name],
           ['Reward Split', '90% Trader Share'],
-          ['Processing Speed', 'Within Hours'],
-          ['Payout History', 'No payouts yet']
+          ['Total Requests', String(payouts.length)],
+          ['Latest Status', payouts.length ? String(payouts[0].status).toUpperCase() : 'No payouts yet']
         ],
         desc: 'FundedNest par qualifying trading days aur profit target complete karne ke baad aap 90% reward split ke saath payout claim kar sakte hain.'
       },
@@ -446,11 +489,13 @@
         tag: 'FUNDED TRADER CERTIFICATES',
         rows: [
           ['Trader', user.name],
-          ['Earned Certificates', '0 Certificates'],
-          ['Evaluation Status', 'Not Passed Yet'],
+          ['Earned Certificates', certs.length + ' Certificate(s)'],
+          ['Latest Certificate', certs.length ? certs[0].title : 'None yet'],
           ['Payout Certificate', 'Available after 1st Payout']
         ],
-        desc: 'Evaluation pass karne ya apna pehla funded payout receive karne ke baad aapke verified FundedNest certificates yahan unlock honge.'
+        desc: certs.length
+          ? 'Aapka certificate "' + certs[0].title + '" (' + certs[0].prog + ') verify ho chuka hai!'
+          : 'Evaluation pass karne ya apna pehla funded payout receive karne ke baad aapke verified FundedNest certificates yahan unlock honge.'
       }
     };
 
@@ -463,10 +508,10 @@
       desc: cfg.desc,
       actions: [
         {
-          label: 'Start Evaluation →',
+          label: activeAcc ? 'Back to Dashboard →' : 'Start Evaluation →',
           onClick: function () {
             closeFinanceModal();
-            global.location.href = 'programs.html';
+            global.location.href = activeAcc ? 'dashboard.html' : 'programs.html';
           }
         }
       ]
@@ -517,7 +562,12 @@
   }
 
   global.FundedNestAuth = {
+    API_BASE,
+    apiFetch,
+    getToken,
     getCurrentUser,
+    refreshSession,
+    fetchDashboard,
     register,
     login,
     logout,

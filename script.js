@@ -91,30 +91,32 @@ function hideLogin(){
   }
 }
 
-function handleAuth(){
+async function handleAuth(){
   let email=document.getElementById('authEmail').value;
   let pass=document.getElementById('authPass').value;
   let name=document.getElementById('authName') ? document.getElementById('authName').value : '';
   let dob=document.getElementById('authDob') ? document.getElementById('authDob').value : '';
   let btn=document.getElementById('authBtn');
+  let prevLabel=btn ? btn.innerText : '';
 
+  if(btn){ btn.disabled=true; btn.innerText='Please wait...'; }
   let res = authMode==='signup'
-    ? FundedNestAuth.register({ name: name, dob: dob, email: email, pass: pass })
-    : FundedNestAuth.login({ email: email, pass: pass });
+    ? await FundedNestAuth.register({ name: name, dob: dob, email: email, pass: pass })
+    : await FundedNestAuth.login({ email: email, pass: pass });
 
   if(!res.ok){
+    if(btn){ btn.disabled=false; btn.innerText=prevLabel; }
     setAuthMessage(res.error, false);
     return;
   }
 
   FundedNestAuth.setSelectedPlan(prog, amt);
-  if(btn) btn.disabled=true;
   setAuthMessage(
     authMode==='signup' ? 'Account ban gaya! Dashboard khul raha hai ✅' : 'Login successful! Dashboard khul raha hai ✅',
     true
   );
   updateAuthUI();
-  setTimeout(()=>{ window.location.href='dashboard.html'; }, 500);
+  setTimeout(()=>{ window.location.href='dashboard.html'; }, 400);
 }
 
 function updateAuthUI(){

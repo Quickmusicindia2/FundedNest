@@ -40,12 +40,16 @@
       <a href="programs.html" class="new-eval-link">New Evaluation &nbsp;+</a>
     </div>
 
-    <div class="empty-account-card">
-      <div class="empty-dollar">$</div>
-      <h2>No Active Funded Trading Accounts</h2>
-      <p>Ready to prove your day trading skills? Start your first evaluation and begin your journey to becoming a funded trader with our best prop trading firm.</p>
-      <a href="programs.html" class="purple-btn"><span>+</span><span>START YOUR FIRST EVALUATION</span></a>
-      <p class="empty-help">Can't find your account after payment? <button type="button" onclick="openDashModal('help')">Click here</button></p>
+    <div id="dashPendingBox"></div>
+
+    <div id="dashAccountsArea">
+      <div class="empty-account-card">
+        <div class="empty-dollar">$</div>
+        <h2>No Active Funded Trading Accounts</h2>
+        <p>Ready to prove your day trading skills? Start your first evaluation and begin your journey to becoming a funded trader with our best prop trading firm.</p>
+        <a href="programs.html" class="purple-btn"><span>+</span><span>START YOUR FIRST EVALUATION</span></a>
+        <p class="empty-help">Can't find your account after payment? <button type="button" onclick="openDashModal('help')">Click here</button></p>
+      </div>
     </div>
   </section>
 
@@ -62,7 +66,7 @@
     </div>
   </div>
 
-  <script src="auth.js?v=26"></script>
+  <script src="auth.js?v=27"></script>
   <script>
     const SUN_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
     const MOON_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>';
@@ -118,7 +122,7 @@
       }
     }
 
-    (function () {
+    (async function () {
       try {
         const isLight = localStorage.getItem('fn-theme') === 'light';
         if (isLight) document.body.classList.add('light');
@@ -144,6 +148,100 @@
       if (modal) {
         modal.addEventListener('click', function (e) {
           if (e.target === modal) closeDashModal();
+        });
+      }
+
+      const refreshed = await FundedNestAuth.refreshSession();
+      if (!refreshed) {
+        window.location.replace('index.html');
+        return;
+      }
+      activeUser = refreshed;
+      document.getElementById('dashGreeting').textContent = 'Hi, ' + activeUser.name;
+
+      const dash = await FundedNestAuth.fetchDashboard();
+      const pendingOrders = (dash.orders || []).filter(function (o) { return o.status === 'pending'; });
+      const pendingBox = document.getElementById('dashPendingBox');
+      if (pendingOrders.length && pendingBox) {
+        pendingBox.innerHTML = '';
+        pendingOrders.forEach(function (o) {
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.style.padding = '14px 16px';
+          const top = document.createElement('div');
+          top.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px';
+          const left = document.createElement('b');
+          left.textContent = 'Order #' + o.id + ' • ' + o.prog + ' $' + Number(o.amt).toLocaleString();
+          const badge = document.createElement('span');
+          badge.className = 'tag';
+          badge.style.marginTop = '0';
+          badge.textContent = 'PENDING APPROVAL';
+          const sub = document.createElement('p');
+          sub.className = 'small';
+          sub.textContent = o.platform + ' • Paid $' + o.total_fee + ' (' + o.coin + ' on ' + o.network + ')';
+          top.appendChild(left);
+          top.appendChild(badge);
+          card.appendChild(top);
+          card.appendChild(sub);
+          pendingBox.appendChild(card);
+        });
+      }
+
+      const accounts = dash.accounts || [];
+      if (accounts.length) {
+        const area = document.getElementById('dashAccountsArea');
+        area.innerHTML = '';
+        accounts.forEach(function (acc) {
+          const card = document.createElement('div');
+          card.className = 'detail-card';
+          card.style.marginTop = '0';
+          card.style.marginBottom = '14px';
+
+          const row = document.createElement('div');
+          row.className = 'd-row';
+          const d1 = document.createElement('div');
+          d1.innerHTML = '<span>ACCOUNT BALANCE</span>';
+          const b1 = document.createElement('b');
+          b1.textContent = '$' + Number(acc.balance).toLocaleString();
+          d1.appendChild(b1);
+
+          const d2 = document.createElement('div');
+          d2.innerHTML = '<span>STATUS</span>';
+          const b2 = document.createElement('b');
+          b2.className = acc.status === 'active' ? 'green' : '';
+          b2.textContent = String(acc.status).toUpperCase();
+          d2.appendChild(b2);
+          row.appendChild(d1);
+          row.appendChild(d2);
+
+          const grid = document.createElement('div');
+          grid.className = 'd-grid';
+          [
+            ['PROGRAM', acc.prog + ' $' + Number(acc.account_size).toLocaleString()],
+            ['PLATFORM', acc.platform],
+            ['MAX DAILY LOSS', acc.daily_loss_pct + '%'],
+            ['REWARD SPLIT', '90%']
+          ].forEach(function (pair) {
+            const cell = document.createElement('div');
+            const sp = document.createElement('span');
+            sp.textContent = pair[0];
+            const val = document.createElement('b');
+            val.textContent = pair[1];
+            cell.appendChild(sp);
+            cell.appendChild(val);
+            grid.appendChild(cell);
+          });
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'lime big full';
+          btn.textContent = 'Payout & Withdrawal →';
+          btn.onclick = function () { FundedNestAuth.openFinanceModal('withdrawal'); };
+
+          card.appendChild(row);
+          card.appendChild(grid);
+          card.appendChild(btn);
+          area.appendChild(card);
         });
       }
     })();

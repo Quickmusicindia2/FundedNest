@@ -341,19 +341,52 @@
       '  <button type="button" id="crNetBack" class="cr-back-btn">← Back</button>' +
       '  <span>' + meta.label + ' • choose network</span>' +
       '</div>' +
-      '<div class="cr-net-list">' + listHtml + '</div>';
+      '<div class="cr-net-list">' + listHtml + '</div>' +
+      '<p id="crNetErr" class="cr-err" style="min-height:16px;margin-top:8px"></p>';
 
     bindClose(box);
     box.querySelector('#crNetBack').addEventListener('click', renderStablecoins);
     box.querySelectorAll('[data-net]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
+      btn.addEventListener('click', async function () {
         state.network = btn.getAttribute('data-net');
-        renderConfirm();
+        const arrow = btn.querySelector('.cr-arrow');
+        const errEl = box.querySelector('#crNetErr');
+        if (arrow) arrow.textContent = '...';
+        btn.disabled = true;
+        errEl.textContent = '';
+
+        let orderId = null;
+        if (global.FundedNestAuth && global.FundedNestAuth.apiFetch) {
+          try {
+            const user = global.FundedNestAuth.getCurrentUser();
+            const fullName = (state.billing.firstName + ' ' + state.billing.lastName).trim() || 'Trader';
+            const res = await global.FundedNestAuth.apiFetch('/api/orders', {
+              method: 'POST',
+              body: {
+                email: (user && user.email) || '',
+                traderName: (user && user.name) || fullName,
+                prog: state.prog,
+                amt: state.amt,
+                platform: state.plat,
+                baseFee: state.fee,
+                coupon: state.discount > 0 ? state.coupon : '',
+                discount: state.discount,
+                totalFee: Number(getTotalFee()),
+                coin: state.coin,
+                network: state.network,
+                billing: state.billing
+              }
+            });
+            if (res && res.ok) orderId = res.orderId;
+          } catch (e) {}
+        }
+
+        renderConfirm(orderId);
       });
     });
   }
 
-  function renderConfirm() {
+  function renderConfirm(orderId) {
     const box = ensureModal().querySelector('#cryptoModalBox');
     const meta = STABLECOINS[state.coin] || STABLECOINS.USDT;
     const total = getTotalFee();
@@ -370,15 +403,20 @@
       '<div class="cr-confirm-box">' +
       meta.svg +
       '  <div style="font-size:18px;font-weight:800;margin-top:8px">$' + total + ' ' + state.coin + '</div>' +
-      '  <div class="cr-muted" style="font-size:12px">Network: ' + state.network + '</div>' +
+      '  <div class="cr-muted" style="font-size:12px">Network: ' + state.network + (orderId ? ' • Order #' + esc(orderId) : '') + '</div>' +
       '</div>' +
       '<div class="cr-summary-list">' +
       '  <div><span>Program</span><b>' + state.prog + ' ($' + Number(state.amt).toLocaleString() + ')</b></div>' +
       '  <div><span>Platform</span><b>' + state.plat + '</b></div>' +
       '  <div><span>Coupon Discount</span><b>' + (state.discount > 0 ? esc(state.coupon) + ' (-$' + formatUsd(state.discount) + ')' : 'None') + '</b></div>' +
       '  <div><span>Billing</span><b>' + esc(fullName) + ' • ' + esc(state.billing.country) + '</b></div>' +
+      '  <div><span>Status</span><b style="color:#facc15">' + (orderId ? 'Submitted • Pending Admin Approval' : 'Preview Saved') + '</b></div>' +
       '</div>' +
-      '<p class="cr-muted" style="font-size:12px;text-align:center;margin:12px 0">Live crypto wallet / gateway abhi connect nahi hai — selected order preview save ho gaya hai.</p>' +
+      '<p class="cr-muted" style="font-size:12px;text-align:center;margin:12px 0">' +
+      (orderId
+        ? 'Aapka order #' + esc(orderId) + ' D1 database mein save ho gaya hai. Admin approve karne ke baad aapka funded account Dashboard par active ho jayega.'
+        : 'Order preview save ho gaya hai.') +
+      '</p>' +
       '<button type="button" id="crDoneBtn" class="purple-btn">Back to Dashboard →</button>';
 
     bindClose(box);
