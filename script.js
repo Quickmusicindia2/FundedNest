@@ -162,15 +162,15 @@ const INFO_CONTENT={
     title:'Privacy Policy',
     tag:'LAST UPDATED: 12/9/2026',
     sections:[
-      {h:'Introduction',t:'Welcome to FundedNest Trading Platform. We are committed to protecting your personal information and your right to privacy. If you have any questions or concerns about our policy or practices regarding your personal information, please contact us at support@fundednest.com.'},
+      {h:'Introduction',t:'Welcome to FundedNest Trading Platform. We are committed to protecting your personal information and your right to privacy. If you have any questions or concerns about our policy or practices regarding your personal information, please contact us at fundednestsupport@gmail.com.'},
       {h:'Information We Collect',t:'We collect personal information that you voluntarily provide when registering on the platform, expressing interest in our products or services, participating in platform activities, or contacting us:\n• Personal Information: Name, email address, phone number, birthday, and other contact information.\n• Financial Information: Payment information, trading account details, and transaction history.\n• Usage Data: Information on how you use our platform, including IP address, browser type, and access times.'},
       {h:'How We Use Your Information',t:'We use personal information collected via our platform for business purposes including:\n• To facilitate account creation and logon process.\n• To administer your trading activities and manage your account.\n• To send administrative information to you.\n• To protect our platform from fraud and other illegal activities.\n• For data analysis, identifying usage trends, and evaluating and improving our platform.'},
       {h:'Sharing Your Information',t:'We may process or share data based on the following legal bases:\n• Consent: When you have given specific consent to use your personal information for a specific purpose.\n• Legitimate Interests: When reasonably necessary to achieve our legitimate business interests.\n• Performance of a Contract: To fulfill the terms of a contract we have entered into with you.\n• Legal Obligations: Where legally required to comply with applicable law, governmental requests, judicial proceedings, court orders, or legal processes.'},
       {h:'Data Security',t:'We have implemented appropriate technical and organizational security measures designed to protect the security of any personal information we process. However, please remember that no internet transmission can be guaranteed 100% secure.'},
-      {h:'Your Privacy Rights',t:'In some regions, you may have rights under applicable data protection laws, including requesting access to and a copy of your personal information, rectification or erasure, restricting processing, and data portability where applicable. To make such a request, contact us at support@fundednest.com.'},
+      {h:'Your Privacy Rights',t:'In some regions, you may have rights under applicable data protection laws, including requesting access to and a copy of your personal information, rectification or erasure, restricting processing, and data portability where applicable. To make such a request, contact us at fundednestsupport@gmail.com.'},
       {h:'Cookies and Tracking Technologies',t:'We may use cookies and similar tracking technologies (like web beacons and pixels) to access or store information. Specific details on how we use these technologies and how you can refuse certain cookies are set out in our Cookie Policy.'},
       {h:'Updates to This Policy',t:'We may update this privacy policy from time to time to reflect changes to our practices or for other operational, legal, or regulatory reasons.'},
-      {h:'Contact Us',t:'If you have questions or comments about this policy, you may email us at support@fundednest.com.'}
+      {h:'Contact Us',t:'If you have questions or comments about this policy, you may email us at fundednestsupport@gmail.com.'}
     ],
     btnText:'Got It',
     action:function(){closeInfoModal();}
@@ -179,7 +179,7 @@ const INFO_CONTENT={
     emoji:'🤝',
     title:'Affiliates Program',
     tag:'PARTNER WITH FNEST',
-    body:'Refer traders to FundedNest and earn commissions on qualified challenge registrations. For partner onboarding and custom referral links, reach out to support@fundednest.com.',
+    body:'Refer traders to FundedNest and earn commissions on qualified challenge registrations. For partner onboarding and custom referral links, reach out to fundednestsupport@gmail.com.',
     btnText:'Start Referring →',
     action:function(){closeInfoModal();handleAuthAction();}
   }

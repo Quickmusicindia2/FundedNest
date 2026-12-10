@@ -456,7 +456,7 @@
       title: 'Contact Us',
       tag: '24/7 TRADER SUPPORT',
       rows: [
-        ['Support Email', 'support@fundednest.com'],
+        ['Support Email', 'fundednestsupport@gmail.com'],
         ['Telegram', '@fundednest'],
         ['Availability', '24/7 Support'],
         ['Response Time', 'Under 2 Hours']
@@ -467,7 +467,7 @@
         {
           label: 'Email',
           svg: emailSvg,
-          href: 'mailto:support@fundednest.com?subject=FundedNest%20Support',
+          href: 'mailto:fundednestsupport@gmail.com?subject=FundedNest%20Support',
           bg: '#ccff00',
           color: '#000'
         },
