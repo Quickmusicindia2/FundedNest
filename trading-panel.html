@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Live Trading Panel — FundedNest</title>
-  <link rel="icon" type="image/svg+xml" href="logo.svg?v=34">
-  <link rel="stylesheet" href="style.css?v=34">
+  <link rel="icon" type="image/svg+xml" href="logo.svg?v=35">
+  <link rel="stylesheet" href="style.css?v=35">
   <style>
     .tp-wrap{padding:14px 14px 48px;max-width:780px;margin:0 auto}
     .tp-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
@@ -162,7 +162,7 @@
     </div>
   </main>
 
-  <script src="auth.js?v=34"></script>
+  <script src="auth.js?v=35"></script>
   <script>
     const SUN_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
     const MOON_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>';
@@ -185,6 +185,7 @@
     }
 
     let accounts = [];
+    let allTrades = [];
     let selectedAcc = null;
     let symbol = 'BTCUSDT';
     let intervalTf = '1m';
@@ -193,9 +194,31 @@
     let currentPrice = 0;
     let hoverIdx = -1;
     let openPositions = [];
-    let closedRealizedPnl = 0;
     let closedHistory = [];
     let pollTimer = null;
+
+    function openPosKey() {
+      return 'fn-open-pos-' + ((selectedAcc && selectedAcc.id) || 'demo');
+    }
+
+    function saveOpenPositions() {
+      try { localStorage.setItem(openPosKey(), JSON.stringify(openPositions)); } catch (e) {}
+    }
+
+    function loadSavedPositions() {
+      openPositions = [];
+      try {
+        const raw = localStorage.getItem(openPosKey());
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr)) openPositions = arr;
+        }
+      } catch (e) {}
+      const accId = selectedAcc ? Number(selectedAcc.id) : null;
+      closedHistory = accId
+        ? allTrades.filter(function (t) { return Number(t.account_id) === accId; }).slice(0, 8)
+        : [];
+    }
 
     function fmtMoney(v) {
       const sign = v < 0 ? '-' : '';
@@ -224,7 +247,7 @@
       const size = Number(acc.account_size || 0);
       const baseBal = Number(acc.balance || size);
       const floating = computeFloatingPnl();
-      const equity = baseBal + closedRealizedPnl + floating;
+      const equity = baseBal + floating;
       const netPnl = equity - size;
       const pct = size > 0 ? (netPnl / size) * 100 : 0;
 
@@ -254,7 +277,7 @@
     function renderAccountPills() {
       const wrap = document.getElementById('accPills');
       if (!accounts.length) {
-        wrap.innerHTML = '<div class="small" style="color:#94a3b8">Abhi koi active funded account nahi hai — practice chart aur simulator live chal raha hai.</div>';
+        wrap.innerHTML = '<div class="small" style="color:#94a3b8">No active funded account yet — live market chart and paper simulator are active.</div>';
         return;
       }
       wrap.innerHTML = accounts.map(function (a, i) {
@@ -265,8 +288,11 @@
 
     function pickAccount(idx) {
       selectedAcc = accounts[idx] || accounts[0];
+      loadSavedPositions();
       renderAccountPills();
+      renderPositions();
       updateAccountStats();
+      drawChart();
     }
 
     function setSymbol(sym, btn) {
@@ -301,22 +327,50 @@
         sizeUsd: orderSizeUsd,
         lastPnl: 0
       });
+      saveOpenPositions();
       renderPositions();
       updateAccountStats();
       drawChart();
     }
 
-    function closePaperTrade(id) {
+    async function closePaperTrade(id, btn) {
       const idx = openPositions.findIndex(function (p) { return p.id === id; });
       if (idx === -1) return;
       const pos = openPositions[idx];
-      const pnl = pos.symbol === symbol
+      const closePrice = pos.symbol === symbol && currentPrice ? currentPrice : pos.entry;
+      const estPnl = pos.symbol === symbol && currentPrice
         ? pos.sizeUsd * (pos.side === 'BUY' ? (currentPrice - pos.entry) / pos.entry : (pos.entry - currentPrice) / pos.entry)
         : (pos.lastPnl || 0);
-      closedRealizedPnl += pnl;
-      closedHistory.unshift({ symbol: pos.symbol, side: pos.side, sizeUsd: pos.sizeUsd, pnl: pnl });
-      if (closedHistory.length > 5) closedHistory.length = 5;
+
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+
+      if (selectedAcc && selectedAcc.id && window.FundedNestAuth) {
+        try {
+          const res = await FundedNestAuth.apiFetch('/api/accounts/' + selectedAcc.id + '/trade', {
+            method: 'POST',
+            body: {
+              symbol: pos.symbol,
+              side: pos.side,
+              sizeUsd: pos.sizeUsd,
+              entryPrice: pos.entry,
+              closePrice: closePrice
+            }
+          });
+          if (res && res.ok) {
+            selectedAcc.balance = res.balance;
+            if (res.trade) {
+              allTrades.unshift(res.trade);
+              closedHistory.unshift(res.trade);
+            }
+          }
+        } catch (e) {}
+      } else {
+        closedHistory.unshift({ symbol: pos.symbol, side: pos.side, size_usd: pos.sizeUsd, pnl: estPnl });
+      }
+
+      if (closedHistory.length > 8) closedHistory.length = 8;
       openPositions.splice(idx, 1);
+      saveOpenPositions();
       renderPositions();
       updateAccountStats();
       drawChart();
@@ -325,7 +379,7 @@
     function renderPositions() {
       const box = document.getElementById('openPositionsBox');
       if (!openPositions.length) {
-        box.innerHTML = '<div class="small" style="color:#94a3b8;margin-top:8px">Koi open paper position nahi hai — Buy ya Sell dabakar live P&amp;L test karein.</div>';
+        box.innerHTML = '<div class="small" style="color:#94a3b8;margin-top:8px">No open positions — tap Buy or Sell to open a live trade.</div>';
       } else {
         box.innerHTML = openPositions.map(function (pos) {
           const pnl = pos.symbol === symbol
@@ -335,7 +389,7 @@
           return (
             '<div class="tp-pos-card">' +
             '  <div><b>' + pos.side + ' ' + pos.symbol + '</b> ($' + pos.sizeUsd.toLocaleString() + ')<div class="small" style="color:#94a3b8">Entry: $' + fmtPrice(pos.entry) + '</div></div>' +
-            '  <div style="text-align:right;display:flex;align-items:center;gap:8px"><b class="' + cls + '">' + (pnl >= 0 ? '+' : '') + fmtMoney(pnl) + '</b><button type="button" class="tp-close-pos" onclick="closePaperTrade(' + pos.id + ')">Close</button></div>' +
+            '  <div style="text-align:right;display:flex;align-items:center;gap:8px"><b class="' + cls + '">' + (pnl >= 0 ? '+' : '') + fmtMoney(pnl) + '</b><button type="button" class="tp-close-pos" onclick="closePaperTrade(' + pos.id + ', this)">Close &amp; Save</button></div>' +
             '</div>'
           );
         }).join('');
@@ -343,10 +397,11 @@
 
       const histBox = document.getElementById('closedTradesBox');
       if (closedHistory.length) {
-        histBox.innerHTML = '<div class="small" style="font-weight:700;color:#94a3b8;margin-bottom:4px">RECENT CLOSED PAPER TRADES</div>' +
+        histBox.innerHTML = '<div class="small" style="font-weight:700;color:#94a3b8;margin-bottom:4px">RECENT CLOSED TRADES (SAVED IN D1)</div>' +
           closedHistory.map(function (h) {
-            const cls = h.pnl >= 0 ? 'tp-pos' : 'tp-neg';
-            return '<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0"><span>' + h.side + ' ' + h.symbol + ' ($' + h.sizeUsd.toLocaleString() + ')</span><b class="' + cls + '">' + (h.pnl >= 0 ? '+' : '') + fmtMoney(h.pnl) + '</b></div>';
+            const cls = Number(h.pnl) >= 0 ? 'tp-pos' : 'tp-neg';
+            const sz = Number(h.size_usd || h.sizeUsd || 0);
+            return '<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0"><span>' + h.side + ' ' + h.symbol + ' ($' + sz.toLocaleString() + ')</span><b class="' + cls + '">' + (Number(h.pnl) >= 0 ? '+' : '') + fmtMoney(Number(h.pnl)) + '</b></div>';
           }).join('');
       } else {
         histBox.innerHTML = '';
@@ -560,9 +615,11 @@
         }
         const dash = await FundedNestAuth.fetchDashboard();
         accounts = (dash && dash.accounts) || [];
+        allTrades = (dash && dash.trades) || [];
         selectedAcc = accounts.find(function (a) { return a.status === 'active'; }) || accounts[0] || null;
       }
 
+      loadSavedPositions();
       renderAccountPills();
       updateAccountStats();
       await loadCandles();

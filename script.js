@@ -86,7 +86,7 @@ function switchAuth(mode){
     if(otpEl) otpEl.value = '';
     if(newPassEl) newPassEl.value = '';
     if(titleEl) titleEl.innerText = 'Reset your password';
-    if(subEl) subEl.innerText = 'Email par 6-digit OTP mangwa kar password reset karein';
+    if(subEl) subEl.innerText = 'Receive a 6-digit OTP on your email to reset your password';
     if(btnEl){ btnEl.disabled = false; btnEl.innerText = 'Send OTP →'; }
   } else if(isSignup){
     ['authName','authDob','signupEmail','signupPass'].forEach(function(id){
@@ -98,11 +98,11 @@ function switchAuth(mode){
     if(sPassEl) sPassEl.type='password';
     if(sBtnEl) sBtnEl.innerText='Show';
     if(titleEl) titleEl.innerText = 'Create an Account';
-    if(subEl) subEl.innerText = 'Naya FundedNest account banayein';
+    if(subEl) subEl.innerText = 'Create your new FundedNest account';
     if(btnEl){ btnEl.disabled = false; btnEl.innerText = 'Sign Up →'; }
   } else {
     if(titleEl) titleEl.innerText = 'Welcome to FundedNest';
-    if(subEl) subEl.innerText = 'Apne account mein login karein';
+    if(subEl) subEl.innerText = 'Sign in to your account';
     if(btnEl){ btnEl.disabled = false; btnEl.innerText = 'Login →'; }
   }
 
@@ -215,14 +215,14 @@ async function handleAuth(){
     if(btn){ btn.disabled=false; btn.innerText=prevLabel; }
     setAuthMessage(res.error, false);
     if(authMode==='login' && /Sign Up/i.test(res.error)){
-      setAuthMessage('Account nahi mila — neeche Create an Account par click karein.', false);
+      setAuthMessage('Account not found — click Create an Account below.', false);
     }
     return;
   }
 
   FundedNestAuth.setSelectedPlan(prog, amt);
   setAuthMessage(
-    authMode==='signup' ? 'Account ban gaya! Dashboard khul raha hai ✅' : 'Login successful! Dashboard khul raha hai ✅',
+    authMode==='signup' ? 'Account created! Opening Dashboard ✅' : 'Login successful! Opening Dashboard ✅',
     true
   );
   updateAuthUI();

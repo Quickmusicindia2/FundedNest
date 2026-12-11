@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Trading Dashboard — FundedNest</title>
-  <link rel="icon" type="image/svg+xml" href="logo.svg?v=34">
-  <link rel="stylesheet" href="style.css?v=34">
+  <link rel="icon" type="image/svg+xml" href="logo.svg?v=35">
+  <link rel="stylesheet" href="style.css?v=35">
 </head>
 <body>
   <header class="topbar">
@@ -68,7 +68,7 @@
     </div>
   </div>
 
-  <script src="auth.js?v=34"></script>
+  <script src="auth.js?v=35"></script>
   <script>
     const SUN_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
     const MOON_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>';
@@ -102,9 +102,10 @@
         const orders = dashData.orders || [];
         const payouts = dashData.payouts || [];
         const certs = dashData.certificates || [];
+        const trades = dashData.trades || [];
         const totalCap = accs.reduce(function (s, a) { return s + Number(a.account_size || 0); }, 0);
         const totalBal = accs.reduce(function (s, a) { return s + Number(a.balance || 0); }, 0);
-        const netPnl = totalBal - totalCap;
+        const netPnl = Math.round((totalBal - totalCap) * 100) / 100;
         const paidTotal = payouts.filter(function (p) { return p.status === 'paid'; }).reduce(function (s, p) { return s + Number(p.amount || 0); }, 0);
         const uidNum = activeUser ? (activeUser.uid || (activeUser.id ? 999 + Number(activeUser.id) : 1000)) : 1000;
 
@@ -117,11 +118,12 @@
           rowsEl.innerHTML =
             '<div><span>Active Accounts</span><b>' + accs.filter(function (a) { return a.status === 'active'; }).length + ' Active (' + accs[0].prog + ')</b></div>' +
             '<div><span>Total Capital</span><b>$' + totalCap.toLocaleString() + '</b></div>' +
-            '<div><span>Current Balance (D1)</span><b>$' + totalBal.toLocaleString() + '</b></div>' +
-            '<div><span>2026 Net P&amp;L</span><b style="color:' + (netPnl >= 0 ? '#22c55e' : '#f87171') + '">' + (netPnl >= 0 ? '+' : '-') + '$' + Math.abs(netPnl).toLocaleString() + '</b></div>' +
+            '<div><span>Current Balance (D1)</span><b>$' + totalBal.toLocaleString(undefined, { maximumFractionDigits: 2 }) + '</b></div>' +
+            '<div><span>2026 Net P&amp;L</span><b style="color:' + (netPnl >= 0 ? '#22c55e' : '#f87171') + '">' + (netPnl >= 0 ? '+' : '-') + '$' + Math.abs(netPnl).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</b></div>' +
+            '<div><span>Closed Trades</span><b>' + trades.length + '</b></div>' +
             '<div><span>Paid Withdrawals</span><b>$' + paidTotal.toLocaleString() + '</b></div>' +
             '<div><span>Certificates Earned</span><b>' + certs.length + '</b></div>';
-          document.getElementById('dashModalBody').textContent = 'Aapka 2026 ka live Cloudflare D1 trading recap tayaar hai. Live chart aur open positions dekhne ke liye neeche Trading Panel kholein.';
+          document.getElementById('dashModalBody').textContent = 'Your 2026 live trading recap is ready. Open the Live Trading Panel below to track charts and positions.';
           btn.textContent = 'Open Live Trading Panel →';
           btn.onclick = function () { window.location.href = 'trading-panel.html'; };
         } else {
@@ -133,10 +135,10 @@
           }
           const plan = FundedNestAuth.getSelectedPlan();
           document.getElementById('dashModalBody').textContent = orders.length
-            ? 'Aapka order #' + orders[0].id + ' (' + orders[0].prog + ' $' + Number(orders[0].amt).toLocaleString() + ') abhi ' + String(orders[0].status).toUpperCase() + ' hai. Approve hote hi aapka 2026 recap live ho jayega.'
+            ? 'Your order #' + orders[0].id + ' (' + orders[0].prog + ' $' + Number(orders[0].amt).toLocaleString() + ') is currently ' + String(orders[0].status).toUpperCase() + '. Once approved, your 2026 recap will update live.'
             : (plan
-              ? 'Abhi koi active funded account nahi hai. Aapka selected plan ' + plan.prog + ' ($' + Number(plan.amt).toLocaleString() + ') hai — apna evaluation start karein.'
-              : 'Abhi koi active funded account nahi hai. 2026 recap dekhne ke liye apna pehla evaluation start karein.');
+              ? 'No active funded account yet. Your selected plan is ' + plan.prog + ' ($' + Number(plan.amt).toLocaleString() + '). Start your evaluation to begin tracking live stats.'
+              : 'No active funded account yet. Start your first evaluation challenge to build your 2026 trading stats.');
           btn.textContent = 'Start Evaluation →';
           btn.onclick = function () { window.location.href = 'programs.html'; };
         }
@@ -239,11 +241,17 @@
 
           const row = document.createElement('div');
           row.className = 'd-row';
+          const netPnl = Math.round((Number(acc.balance || 0) - Number(acc.account_size || 0)) * 100) / 100;
           const d1 = document.createElement('div');
           d1.innerHTML = '<span>ACCOUNT BALANCE</span>';
           const b1 = document.createElement('b');
-          b1.textContent = '$' + Number(acc.balance).toLocaleString();
+          b1.textContent = '$' + Number(acc.balance).toLocaleString(undefined, { maximumFractionDigits: 2 });
+          const pnlNote = document.createElement('div');
+          pnlNote.className = 'small';
+          pnlNote.style.cssText = 'margin-top:3px;font-weight:700;color:' + (netPnl >= 0 ? '#22c55e' : '#f87171');
+          pnlNote.textContent = 'Net P&L: ' + (netPnl >= 0 ? '+' : '-') + '$' + Math.abs(netPnl).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
           d1.appendChild(b1);
+          d1.appendChild(pnlNote);
 
           const d2 = document.createElement('div');
           d2.innerHTML = '<span>STATUS</span>';

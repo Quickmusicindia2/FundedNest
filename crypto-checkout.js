@@ -460,7 +460,7 @@
       '  <div class="cr-addr-label">' + state.coin + ' (' + esc(state.network) + ' / BEP20) DEPOSIT ADDRESS</div>' +
       (walletAddr
         ? '  <div class="cr-addr-row"><span id="crWalletAddr" class="cr-addr-val">' + esc(walletAddr) + '</span><button type="button" id="crCopyAddrBtn" class="cr-copy-btn">Copy</button></div>'
-        : '  <div class="cr-muted" style="font-size:12px">Wallet address abhi Admin Panel se set nahi hua hai.</div>') +
+        : '  <div class="cr-muted" style="font-size:12px">Deposit address is not configured yet. Please contact support.</div>') +
       '</div>' +
       '<div class="cr-summary-list">' +
       '  <div><span>Program</span><b>' + state.prog + ' ($' + Number(state.amt).toLocaleString() + ')</b></div>' +
@@ -474,8 +474,8 @@
         : '') +
       '<p id="crPayHint" class="cr-muted" style="font-size:12px;text-align:center;margin:10px 0">' +
       (orderId
-        ? 'Aapka order #' + esc(orderId) + ' D1 database mein save ho gaya hai. Address copy karke Binance se $' + total + ' ' + state.coin + ' (' + esc(state.network) + ') bhejein.'
-        : 'Address copy karke Binance se payment bhejein.') +
+        ? 'Order #' + esc(orderId) + ' has been saved. Copy the address above and send $' + total + ' ' + state.coin + ' (' + esc(state.network) + ') via Binance.'
+        : 'Copy the deposit address above and send payment via Binance.') +
       '</p>' +
       '<button type="button" id="crDoneBtn" class="purple-btn">Back to Dashboard →</button>';
 
@@ -506,7 +506,7 @@
         const hintEl = box.querySelector('#crPayHint');
         if (hintEl) {
           hintEl.style.color = '#22c55e';
-          hintEl.textContent = state.coin + ' address copy ho gaya! Binance app khul raha hai — Send/Withdraw mein paste karke ' + state.network + ' par bhejein.';
+          hintEl.textContent = state.coin + ' address copied! Opening Binance app — paste the address in Send/Withdraw on ' + state.network + '.';
         }
         global.location.href = 'bnc://app.binance.com';
         setTimeout(function () {

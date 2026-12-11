@@ -131,11 +131,11 @@
     const cleanEmail = normalizeEmail(email);
     const password = String(pass || '');
 
-    if (!cleanName) return { ok: false, error: 'Apna naam daalo.' };
-    if (!cleanDob) return { ok: false, error: 'Apni birthday date select karo.' };
-    if (!isValidDob(cleanDob)) return { ok: false, error: 'Sahi birthday date daalo.' };
-    if (!isValidEmail(cleanEmail)) return { ok: false, error: 'Sahi email address daalo.' };
-    if (password.length < 6) return { ok: false, error: 'Password kam se kam 6 characters ka hona chahiye.' };
+    if (!cleanName) return { ok: false, error: 'Please enter your full name.' };
+    if (!cleanDob) return { ok: false, error: 'Please select your date of birth.' };
+    if (!isValidDob(cleanDob)) return { ok: false, error: 'Please enter a valid date of birth.' };
+    if (!isValidEmail(cleanEmail)) return { ok: false, error: 'Please enter a valid email address.' };
+    if (password.length < 6) return { ok: false, error: 'Password must be at least 6 characters long.' };
 
     try {
       const data = await apiFetch('/api/auth/register', {
@@ -146,23 +146,23 @@
       saveSession(data.token, data.user);
       return { ok: true, user: data.user };
     } catch (e) {
-      return { ok: false, error: 'Network error — dubara try karo.' };
+      return { ok: false, error: 'Network error — please try again.' };
     }
   }
 
   async function requestPasswordReset(email) {
     const cleanEmail = normalizeEmail(email);
-    if (!isValidEmail(cleanEmail)) return { ok: false, error: 'Sahi email address daalo.' };
+    if (!isValidEmail(cleanEmail)) return { ok: false, error: 'Please enter a valid email address.' };
 
     try {
       const data = await apiFetch('/api/auth/forgot-password', {
         method: 'POST',
         body: { email: cleanEmail }
       });
-      if (!data.ok) return { ok: false, error: data.error || 'OTP bhejne mein dikkat aayi.' };
-      return { ok: true, message: data.message || 'OTP email par bhej diya gaya hai.' };
+      if (!data.ok) return { ok: false, error: data.error || 'Could not send OTP.' };
+      return { ok: true, message: data.message || '6-digit OTP sent to your email.' };
     } catch (e) {
-      return { ok: false, error: 'Network error — dubara try karo.' };
+      return { ok: false, error: 'Network error — please try again.' };
     }
   }
 
@@ -171,19 +171,19 @@
     const cleanOtp = String(otp || '').trim();
     const password = String(newPass || '');
 
-    if (!isValidEmail(cleanEmail)) return { ok: false, error: 'Sahi email address daalo.' };
-    if (!/^\d{6}$/.test(cleanOtp)) return { ok: false, error: '6-digit OTP sahi se daalo.' };
-    if (password.length < 6) return { ok: false, error: 'Naya password kam se kam 6 characters ka hona chahiye.' };
+    if (!isValidEmail(cleanEmail)) return { ok: false, error: 'Please enter a valid email address.' };
+    if (!/^\d{6}$/.test(cleanOtp)) return { ok: false, error: 'Please enter a valid 6-digit OTP.' };
+    if (password.length < 6) return { ok: false, error: 'New password must be at least 6 characters long.' };
 
     try {
       const data = await apiFetch('/api/auth/reset-password', {
         method: 'POST',
         body: { email: cleanEmail, otp: cleanOtp, newPass: password }
       });
-      if (!data.ok) return { ok: false, error: data.error || 'Password reset fail ho gaya.' };
-      return { ok: true, message: data.message || 'Password reset ho gaya!' };
+      if (!data.ok) return { ok: false, error: data.error || 'Password reset failed.' };
+      return { ok: true, message: data.message || 'Password reset successful!' };
     } catch (e) {
-      return { ok: false, error: 'Network error — dubara try karo.' };
+      return { ok: false, error: 'Network error — please try again.' };
     }
   }
 
@@ -191,8 +191,8 @@
     const cleanEmail = normalizeEmail(email);
     const password = String(pass || '');
 
-    if (!isValidEmail(cleanEmail)) return { ok: false, error: 'Sahi email address daalo.' };
-    if (password.length < 6) return { ok: false, error: 'Password kam se kam 6 characters ka hona chahiye.' };
+    if (!isValidEmail(cleanEmail)) return { ok: false, error: 'Please enter a valid email address.' };
+    if (password.length < 6) return { ok: false, error: 'Password must be at least 6 characters long.' };
 
     try {
       const data = await apiFetch('/api/auth/login', {
@@ -203,7 +203,7 @@
       saveSession(data.token, data.user);
       return { ok: true, user: data.user };
     } catch (e) {
-      return { ok: false, error: 'Network error — dubara try karo.' };
+      return { ok: false, error: 'Network error — please try again.' };
     }
   }
 
@@ -237,10 +237,10 @@
     const cleanCoin = String(coin || 'USDT').trim().toUpperCase() === 'USDC' ? 'USDC' : 'USDT';
     const cleanWallet = String(wallet || '').trim();
 
-    if (!cleanName) return { ok: false, error: 'Apna poora naam daalo.' };
-    if (!(numAmt > 0)) return { ok: false, error: 'Withdrawal amount $0 se zyada daalo.' };
+    if (!cleanName) return { ok: false, error: 'Please enter your full name.' };
+    if (!(numAmt > 0)) return { ok: false, error: 'Withdrawal amount must be greater than $0.' };
     if (cleanWallet.length < 20 || /\s/.test(cleanWallet)) {
-      return { ok: false, error: 'Sahi BNB Chain (BEP20) wallet address daalo.' };
+      return { ok: false, error: 'Please enter a valid BNB Chain (BEP20) wallet address.' };
     }
 
     try {
@@ -255,10 +255,10 @@
           accountId: accountId || null
         }
       });
-      if (!data.ok) return { ok: false, error: data.error || 'Request submit fail ho gaya.' };
+      if (!data.ok) return { ok: false, error: data.error || 'Failed to submit payout request.' };
       return { ok: true, payoutId: data.payoutId };
     } catch (e) {
-      return { ok: false, error: 'Network error — dubara try karo.' };
+      return { ok: false, error: 'Network error — please try again.' };
     }
   }
 
@@ -608,8 +608,8 @@
           ['Paid Withdrawals', paidPayouts.length + ' Completed']
         ],
         desc: activeAcc
-          ? 'Apna naam, coin (USDT/USDC) aur BNB Chain (BEP20) address daal kar withdrawal request bhejein.'
-          : 'Withdrawal request bhejne ke liye pehle active funded account hona zaroori hai.',
+          ? 'Enter your name, select USDT or USDC, and provide your BNB Chain (BEP20) address to submit a withdrawal request.'
+          : 'An active funded account is required before submitting a withdrawal request.',
         renderCustom: function (box) {
           if (activeAcc) {
             const usdtSvg = '<svg width="20" height="20" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="#26A17B"/><path d="M12.5 12h11v2.3h-4.2v1.9c2.7.15 4.7.72 4.7 1.4 0 .68-2 1.25-4.7 1.4v4.5h-2.6V19c-2.7-.15-4.7-.72-4.7-1.4 0-.68 2-1.25 4.7-1.4v-1.9H12.5V12z" fill="#fff"/></svg>';
@@ -618,14 +618,14 @@
             const uidLabel = user.uid || (user.id ? 999 + Number(user.id) : 1000);
 
             box.innerHTML =
-              '<div class="fn-field"><label for="wdName">YOUR FULL NAME *</label><input id="wdName" type="text" placeholder="Apna naam daalo" value="' + escHtml(user.name) + '"></div>' +
+              '<div class="fn-field"><label for="wdName">YOUR FULL NAME *</label><input id="wdName" type="text" placeholder="Enter your full name" value="' + escHtml(user.name) + '"></div>' +
               '<div class="fn-field"><label for="wdAmount">WITHDRAWAL AMOUNT (USD $) *</label><input id="wdAmount" type="number" min="1" step="any" placeholder="e.g. 100"></div>' +
               '<div class="fn-field"><label>SELECT COIN (BNB CHAIN / BEP20) *</label>' +
               '<div class="fn-coin-grid">' +
               '  <button type="button" class="fn-coin-opt active" data-wd-coin="USDT">' + usdtSvg + '<span>USDT (BNB)</span></button>' +
               '  <button type="button" class="fn-coin-opt" data-wd-coin="USDC">' + usdcSvg + '<span>USDC (BNB)</span></button>' +
               '</div></div>' +
-              '<div class="fn-field"><label for="wdWallet">BNB CHAIN WALLET ADDRESS (BEP20) *' + (lockedWallet ? ' 🔒 UID #' + escHtml(uidLabel) + ' LOCKED' : '') + '</label><input id="wdWallet" type="text" placeholder="0x... apna BNB Chain address daalo" autocapitalize="none" spellcheck="false" value="' + escHtml(lockedWallet) + '"' + (lockedWallet ? ' readonly style="opacity:.78;cursor:not-allowed"' : '') + '></div>' +
+              '<div class="fn-field"><label for="wdWallet">BNB CHAIN WALLET ADDRESS (BEP20) *' + (lockedWallet ? ' 🔒 LOCKED TO UID #' + escHtml(uidLabel) : '') + '</label><input id="wdWallet" type="text" placeholder="0x... Enter your BNB Chain address" autocapitalize="none" spellcheck="false" value="' + escHtml(lockedWallet) + '"' + (lockedWallet ? ' readonly style="opacity:.78;cursor:not-allowed"' : '') + '></div>' +
               '<p id="wdFormMsg" class="small" style="min-height:18px;text-align:center;margin:6px 0"></p>' +
               '<button type="button" id="wdSubmitBtn" style="width:100%;padding:13px;border:none;border-radius:12px;background:#ccff00;color:#000;font-weight:800;cursor:pointer;font-size:15px">Submit Payout Request →</button>';
 
@@ -664,7 +664,7 @@
               }
 
               msgEl.style.color = '#22c55e';
-              msgEl.textContent = 'Request #' + res.payoutId + ' bhej di gayi! Menu > Payout mein status dekhein ✅';
+              msgEl.textContent = 'Request #' + res.payoutId + ' submitted! Check status in Menu > Payout ✅';
               submitBtn.textContent = 'Submitted ✓';
               setTimeout(function () { openFinanceModal('payout', onUnauthenticated, accountId); }, 900);
             });
@@ -729,8 +729,8 @@
           ['Paid Withdrawals', String(paidPayouts.length)]
         ],
         desc: payouts.length
-          ? 'Aapki sabhi payout requests aur admin approval status neeche live hain:'
-          : 'Abhi koi payout request nahi bheji gayi hai. Request bhejne ke liye neeche button dabayein.',
+          ? 'Your live payout requests and admin approval status are shown below:'
+          : 'No payout requests submitted yet. Tap the button below to submit one.',
         renderCustom: function (box) {
           if (!payouts.length) return;
           const list = global.document.createElement('div');
@@ -744,7 +744,7 @@
               '<div class="small">Name: ' + escHtml(p.recipient_name || user.name) + ' • ' + escHtml(formatShortDate(p.created_at)) + '</div>' +
               '<div class="small" style="word-break:break-all;margin-top:2px">BNB Address: ' + escHtml(p.wallet_address) + '</div>' +
               (st === 'approved'
-                ? '<div class="small" style="color:#a78bfa;margin-top:4px;font-weight:700">Admin ne request approve kar di hai — payment bhejne par Withdrawal section mein dikhegi.</div>'
+                ? '<div class="small" style="color:#a78bfa;margin-top:4px;font-weight:700">Approved by Admin — once sent, this payout will appear in your Withdrawal history.</div>'
                 : '');
             list.appendChild(item);
           });
@@ -778,8 +778,8 @@
         ['Verification', 'Verified by FundedNest D1']
       ],
       desc: certs.length
-        ? 'Admin dwara bheje gaye aapke verified FundedNest certificates neeche hain:'
-        : 'Evaluation pass karne ya Admin dwara certificate issue hone par aapke certificates yahan dikhenge.',
+        ? 'Your verified FundedNest certificates issued by the team are shown below:'
+        : 'Pass an evaluation or receive a payout to unlock your verified FundedNest certificates here.',
       renderCustom: function (box) {
         if (!certs.length) return;
         const list = global.document.createElement('div');
@@ -834,7 +834,7 @@
         ['Availability', '24/7 Support'],
         ['Response Time', 'Under 2 Hours']
       ],
-      desc: 'Neeche Email ya Telegram button par touch karke aap direct hamari 24/7 support team se jud sakte hain.',
+      desc: 'Tap Email or Telegram below to connect directly with our 24/7 trader support team.',
       twoCol: true,
       actions: [
         {

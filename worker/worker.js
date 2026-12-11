@@ -92,9 +92,9 @@ function buildOtpHtml(name, otp) {
   return (
     `<div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px">` +
     `<h2 style="margin:0 0 12px;color:#ccff00">FundedNest Password Reset</h2>` +
-    `<p style="margin:0 0 14px;color:#cbd5e1">Hi ${safeName}, aapka 6-digit password reset OTP code neeche diya gaya hai (10 minutes ke liye valid):</p>` +
+    `<p style="margin:0 0 14px;color:#cbd5e1">Hi ${safeName}, your 6-digit password reset OTP code is below (valid for 10 minutes):</p>` +
     `<div style="font-size:32px;font-weight:900;letter-spacing:8px;text-align:center;padding:16px;background:#1e293b;border-radius:12px;color:#ccff00">${otp}</div>` +
-    `<p style="margin:16px 0 0;font-size:12px;color:#94a3b8">Agar aapne ye request nahi ki hai toh is email ko ignore karein.</p>` +
+    `<p style="margin:16px 0 0;font-size:12px;color:#94a3b8">If you did not request this password reset, you can safely ignore this email.</p>` +
     `</div>`
   );
 }
@@ -122,7 +122,7 @@ async function sendOtpEmail(env, { to, name, otp }) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      return { ok: false, error: data.message || 'Brevo se OTP email bhejne mein error aaya.' };
+      return { ok: false, error: data.message || 'Failed to send OTP email via Brevo.' };
     }
     return { ok: true, provider: 'brevo' };
   }
@@ -139,12 +139,12 @@ async function sendOtpEmail(env, { to, name, otp }) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      return { ok: false, error: data.message || 'Resend se OTP email bhejne mein error aaya.' };
+      return { ok: false, error: data.message || 'Failed to send OTP email via Resend.' };
     }
     return { ok: true, provider: 'resend' };
   }
 
-  return { ok: false, error: 'Email OTP service configure nahi hai (BREVO_API_KEY ya RESEND_API_KEY).' };
+  return { ok: false, error: 'Email OTP service is not configured (BREVO_API_KEY or RESEND_API_KEY).' };
 }
 
 async function readJson(request) {
@@ -213,7 +213,7 @@ export default {
     }
 
     if (!env.DB) {
-      return json({ ok: false, error: 'D1 binding "DB" configure nahi hai.' }, 500);
+      return json({ ok: false, error: 'D1 database binding "DB" is not configured.' }, 500);
     }
 
     const url = new URL(request.url);
@@ -235,13 +235,13 @@ export default {
         const email = String(body.email || '').trim().toLowerCase();
         const pass = String(body.pass || '');
 
-        if (!name) return json({ ok: false, error: 'Apna naam daalo.' }, 400);
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) return json({ ok: false, error: 'Sahi birthday date select karo.' }, 400);
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ ok: false, error: 'Sahi email address daalo.' }, 400);
-        if (pass.length < 6) return json({ ok: false, error: 'Password kam se kam 6 characters ka hona chahiye.' }, 400);
+        if (!name) return json({ ok: false, error: 'Please enter your full name.' }, 400);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) return json({ ok: false, error: 'Please select a valid date of birth.' }, 400);
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ ok: false, error: 'Please enter a valid email address.' }, 400);
+        if (pass.length < 6) return json({ ok: false, error: 'Password must be at least 6 characters long.' }, 400);
 
         const existing = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
-        if (existing) return json({ ok: false, error: 'Ye email pehle se registered hai. Login karo.' }, 409);
+        if (existing) return json({ ok: false, error: 'This email is already registered. Please log in.' }, 409);
 
         const { salt, hash } = await hashPassword(pass);
         const now = Date.now();
@@ -267,19 +267,19 @@ export default {
         const email = String(body.email || '').trim().toLowerCase();
         const pass = String(body.pass || '');
         const user = await env.DB.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
-        if (!user) return json({ ok: false, error: 'Account nahi mila. Pehle Sign Up karo.' }, 401);
+        if (!user) return json({ ok: false, error: 'Account not found. Please Sign Up first.' }, 401);
         if (Number(user.banned) === 1) {
           await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id).run();
           return json({
             ok: false,
             banned: true,
-            error: 'Aapka account ban kar diya gaya hai.' + (user.ban_reason ? ' Reason: ' + user.ban_reason : '')
+            error: 'Your account has been banned.' + (user.ban_reason ? ' Reason: ' + user.ban_reason : '')
           }, 403);
         }
 
         const check = await hashPassword(pass, user.pass_salt);
         if (!constantTimeEqual(check.hash, user.pass_hash)) {
-          return json({ ok: false, error: 'Galat password hai.' }, 401);
+          return json({ ok: false, error: 'Incorrect password.' }, 401);
         }
 
         const now = Date.now();
@@ -306,7 +306,7 @@ export default {
       if (path === '/api/auth/me' && method === 'GET') {
         const session = await getSessionUser(request, env);
         if (!session) return json({ ok: false, error: 'Unauthorized' }, 401);
-        if (session.banned) return json({ ok: false, banned: true, error: 'Aapka account ban kar diya gaya hai.' }, 403);
+        if (session.banned) return json({ ok: false, banned: true, error: 'Your account has been banned.' }, 403);
         const u = session.user;
         return json({ ok: true, user: { id: u.id, uid: formatUid(u.id), name: u.name, dob: u.dob, email: u.email, created: u.created_at } });
       }
@@ -317,21 +317,21 @@ export default {
 
         const email = String(body.email || '').trim().toLowerCase();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-          return json({ ok: false, error: 'Sahi email address daalo.' }, 400);
+          return json({ ok: false, error: 'Please enter a valid email address.' }, 400);
         }
 
         const user = await env.DB.prepare('SELECT id, name, banned FROM users WHERE email = ?').bind(email).first();
         if (!user) {
-          return json({ ok: false, error: 'Is email se koi account nahi mila. Pehle Sign Up karo.' }, 404);
+          return json({ ok: false, error: 'No account found with this email. Please Sign Up first.' }, 404);
         }
         if (Number(user.banned) === 1) {
-          return json({ ok: false, banned: true, error: 'Ye account ban kar diya gaya hai.' }, 403);
+          return json({ ok: false, banned: true, error: 'This account has been banned.' }, 403);
         }
 
         if (!env.BREVO_API_KEY && !env.RESEND_API_KEY) {
           return json({
             ok: false,
-            error: 'Email OTP service (BREVO_API_KEY ya RESEND_API_KEY) Cloudflare Worker mein configure nahi hai.'
+            error: 'Email OTP service is not configured in Cloudflare Worker.'
           }, 500);
         }
 
@@ -354,7 +354,7 @@ export default {
           return json({ ok: false, error: sendRes.error }, 502);
         }
 
-        return json({ ok: true, message: 'Aapke email par 6-digit OTP bhej diya gaya hai.' });
+        return json({ ok: true, message: 'A 6-digit OTP has been sent to your email.' });
       }
 
       if (path === '/api/auth/reset-password' && method === 'POST') {
@@ -366,13 +366,13 @@ export default {
         const newPass = String(body.newPass || '');
 
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-          return json({ ok: false, error: 'Sahi email address daalo.' }, 400);
+          return json({ ok: false, error: 'Please enter a valid email address.' }, 400);
         }
         if (!/^\d{6}$/.test(otp)) {
-          return json({ ok: false, error: '6-digit OTP sahi se daalo.' }, 400);
+          return json({ ok: false, error: 'Please enter a valid 6-digit OTP.' }, 400);
         }
         if (newPass.length < 6) {
-          return json({ ok: false, error: 'Naya password kam se kam 6 characters ka hona chahiye.' }, 400);
+          return json({ ok: false, error: 'New password must be at least 6 characters long.' }, 400);
         }
 
         const resetRow = await env.DB.prepare(
@@ -382,25 +382,25 @@ export default {
           .first();
 
         if (!resetRow || resetRow.expires_at <= Date.now()) {
-          return json({ ok: false, error: 'OTP expire ho gaya hai ya invalid hai. Naya OTP mangwayein.' }, 400);
+          return json({ ok: false, error: 'OTP has expired or is invalid. Please request a new OTP.' }, 400);
         }
 
         const parts = String(resetRow.otp_hash || '').split(':');
         if (parts.length !== 2) {
-          return json({ ok: false, error: 'Invalid OTP record. Naya OTP mangwayein.' }, 400);
+          return json({ ok: false, error: 'Invalid OTP record. Please request a new OTP.' }, 400);
         }
 
         const expectedHash = await sha256Hex(parts[0] + ':' + otp);
         if (!constantTimeEqual(expectedHash, parts[1])) {
-          return json({ ok: false, error: 'Galat OTP hai. Email mein aaya 6-digit code check karein.' }, 400);
+          return json({ ok: false, error: 'Incorrect OTP. Please check the 6-digit code sent to your email.' }, 400);
         }
 
         const user = await env.DB.prepare('SELECT id, banned FROM users WHERE email = ?').bind(email).first();
         if (!user) {
-          return json({ ok: false, error: 'Account nahi mila.' }, 404);
+          return json({ ok: false, error: 'Account not found.' }, 404);
         }
         if (Number(user.banned) === 1) {
-          return json({ ok: false, banned: true, error: 'Ye account ban kar diya gaya hai.' }, 403);
+          return json({ ok: false, banned: true, error: 'This account has been banned.' }, 403);
         }
 
         const { salt, hash } = await hashPassword(newPass);
@@ -410,7 +410,7 @@ export default {
         await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id).run();
         await env.DB.prepare('DELETE FROM password_resets WHERE email = ?').bind(email).run();
 
-        return json({ ok: true, message: 'Password successfully reset ho gaya! Ab Login karein.' });
+        return json({ ok: true, message: 'Password reset successful! Please log in with your new password.' });
       }
 
       // ===== TRADER ORDERS, DASHBOARD & PAYOUTS =====
@@ -431,7 +431,7 @@ export default {
       if (path === '/api/billing' && method === 'GET') {
         const session = await getSessionUser(request, env);
         if (!session) return json({ ok: false, error: 'Unauthorized' }, 401);
-        if (session.banned) return json({ ok: false, banned: true, error: 'Aapka account ban kar diya gaya hai.' }, 403);
+        if (session.banned) return json({ ok: false, banned: true, error: 'Your account has been banned.' }, 403);
         const row = await env.DB.prepare('SELECT billing_json, locked_wallet FROM users WHERE id = ?')
           .bind(session.user.id)
           .first();
@@ -452,7 +452,7 @@ export default {
       if (path === '/api/billing' && method === 'POST') {
         const session = await getSessionUser(request, env);
         if (!session) return json({ ok: false, error: 'Unauthorized' }, 401);
-        if (session.banned) return json({ ok: false, banned: true, error: 'Aapka account ban kar diya gaya hai.' }, 403);
+        if (session.banned) return json({ ok: false, banned: true, error: 'Your account has been banned.' }, 403);
         const body = await readJson(request);
         if (!body) return json({ ok: false, error: 'Invalid JSON body' }, 400);
 
@@ -493,14 +493,14 @@ export default {
 
         const session = await getSessionUser(request, env);
         if (session && session.banned) {
-          return json({ ok: false, banned: true, error: 'Aapka account ban kar diya gaya hai.' }, 403);
+          return json({ ok: false, banned: true, error: 'Your account has been banned.' }, 403);
         }
         const email = String((session && session.user.email) || body.email || '').trim().toLowerCase();
         const traderName = String((session && session.user.name) || body.traderName || '').trim();
         if (!email || !traderName) return json({ ok: false, error: 'Trader name and email required.' }, 400);
         const userRow = await env.DB.prepare('SELECT id, banned, billing_json FROM users WHERE email = ?').bind(email).first();
         if (userRow && Number(userRow.banned) === 1) {
-          return json({ ok: false, banned: true, error: 'Ye account ban kar diya gaya hai.' }, 403);
+          return json({ ok: false, banned: true, error: 'This account has been banned.' }, 403);
         }
 
         const now = Date.now();
@@ -551,14 +551,15 @@ export default {
       if (path === '/api/dashboard' && method === 'GET') {
         const session = await getSessionUser(request, env);
         if (!session) return json({ ok: false, error: 'Unauthorized' }, 401);
-        if (session.banned) return json({ ok: false, banned: true, error: 'Aapka account ban kar diya gaya hai.' }, 403);
+        if (session.banned) return json({ ok: false, banned: true, error: 'Your account has been banned.' }, 403);
 
         const uid = session.user.id;
-        const [accounts, orders, payouts, certificates, uExtra] = await Promise.all([
+        const [accounts, orders, payouts, certificates, trades, uExtra] = await Promise.all([
           env.DB.prepare('SELECT * FROM accounts WHERE user_id = ? ORDER BY id DESC').bind(uid).all(),
           env.DB.prepare('SELECT id, prog, amt, platform, total_fee, coin, network, status, created_at FROM orders WHERE user_id = ? ORDER BY id DESC').bind(uid).all(),
           env.DB.prepare('SELECT * FROM payouts WHERE user_id = ? ORDER BY id DESC').bind(uid).all(),
           env.DB.prepare('SELECT * FROM certificates WHERE user_id = ? ORDER BY id DESC').bind(uid).all(),
+          env.DB.prepare('SELECT * FROM trades WHERE user_id = ? ORDER BY id DESC').bind(uid).all().catch(() => ({ results: [] })),
           env.DB.prepare('SELECT locked_wallet FROM users WHERE id = ?').bind(uid).first()
         ]);
 
@@ -568,14 +569,84 @@ export default {
           orders: orders.results || [],
           payouts: payouts.results || [],
           certificates: certificates.results || [],
+          trades: trades.results || [],
           lockedWallet: (uExtra && uExtra.locked_wallet) || ''
+        });
+      }
+
+      const tradeCloseMatch = path.match(/^\/api\/accounts\/(\d+)\/trade$/);
+      if (tradeCloseMatch && method === 'POST') {
+        const session = await getSessionUser(request, env);
+        if (!session) return json({ ok: false, error: 'Unauthorized' }, 401);
+        if (session.banned) return json({ ok: false, banned: true, error: 'Your account has been banned.' }, 403);
+
+        const accId = Number(tradeCloseMatch[1]);
+        const body = await readJson(request);
+        if (!body) return json({ ok: false, error: 'Invalid JSON body' }, 400);
+
+        const acc = await env.DB.prepare('SELECT * FROM accounts WHERE id = ? AND user_id = ?')
+          .bind(accId, session.user.id)
+          .first();
+        if (!acc) return json({ ok: false, error: 'Account not found.' }, 404);
+        if (acc.status !== 'active') return json({ ok: false, error: 'Account is not active.' }, 400);
+
+        const symbol = String(body.symbol || 'BTCUSDT').trim().toUpperCase();
+        const side = String(body.side || 'BUY').trim().toUpperCase() === 'SELL' ? 'SELL' : 'BUY';
+        const sizeUsd = Number(body.sizeUsd || 0);
+        const entryPrice = Number(body.entryPrice || 0);
+        const closePrice = Number(body.closePrice || 0);
+
+        if (!(sizeUsd > 0) || sizeUsd > Number(acc.account_size || 100000) * 2) {
+          return json({ ok: false, error: 'Invalid trade size.' }, 400);
+        }
+        if (!(entryPrice > 0) || !(closePrice > 0)) {
+          return json({ ok: false, error: 'Invalid entry/close price.' }, 400);
+        }
+
+        const rawPct = side === 'BUY'
+          ? (closePrice - entryPrice) / entryPrice
+          : (entryPrice - closePrice) / entryPrice;
+        const pnl = Math.round(sizeUsd * rawPct * 100) / 100;
+        const newBalance = Math.max(0, Math.round((Number(acc.balance) + pnl) * 100) / 100);
+        const now = Date.now();
+
+        let ins;
+        try {
+          ins = await env.DB.prepare(
+            'INSERT INTO trades (user_id, account_id, symbol, side, size_usd, entry_price, close_price, pnl, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+          )
+            .bind(session.user.id, acc.id, symbol, side, sizeUsd, entryPrice, closePrice, pnl, now)
+            .run();
+        } catch (e) {
+          return json({ ok: false, error: 'Trades table is missing. Please run the latest schema.sql on your D1 database.' }, 500);
+        }
+
+        await env.DB.prepare('UPDATE accounts SET balance = ? WHERE id = ?')
+          .bind(newBalance, acc.id)
+          .run();
+
+        return json({
+          ok: true,
+          balance: newBalance,
+          pnl,
+          trade: {
+            id: ins.meta.last_row_id,
+            account_id: acc.id,
+            symbol,
+            side,
+            size_usd: sizeUsd,
+            entry_price: entryPrice,
+            close_price: closePrice,
+            pnl,
+            created_at: now
+          }
         });
       }
 
       if (path === '/api/payouts' && method === 'POST') {
         const session = await getSessionUser(request, env);
         if (!session) return json({ ok: false, error: 'Unauthorized' }, 401);
-        if (session.banned) return json({ ok: false, banned: true, error: 'Aapka account ban kar diya gaya hai.' }, 403);
+        if (session.banned) return json({ ok: false, banned: true, error: 'Your account has been banned.' }, 403);
 
         const body = await readJson(request);
         if (!body) return json({ ok: false, error: 'Invalid JSON body' }, 400);
@@ -587,8 +658,8 @@ export default {
           : String(body.method || 'USDT (BNB Chain)').trim();
         let wallet = String(body.wallet || '').trim();
 
-        if (!recipientName) return json({ ok: false, error: 'Apna poora naam daalo.' }, 400);
-        if (amount <= 0) return json({ ok: false, error: 'Withdrawal amount $0 se zyada hona chahiye.' }, 400);
+        if (!recipientName) return json({ ok: false, error: 'Please enter your full name.' }, 400);
+        if (amount <= 0) return json({ ok: false, error: 'Withdrawal amount must be greater than $0.' }, 400);
 
         const userWalletRow = await env.DB.prepare('SELECT locked_wallet FROM users WHERE id = ?')
           .bind(session.user.id)
@@ -598,13 +669,13 @@ export default {
           if (wallet && wallet.toLowerCase() !== lockedWallet.toLowerCase()) {
             return json({
               ok: false,
-              error: 'UID #' + formatUid(session.user.id) + ' ka BNB Chain address pehle se locked hai (' + lockedWallet + ').'
+              error: 'Your BNB Chain wallet is locked to UID #' + formatUid(session.user.id) + ' (' + lockedWallet + ').'
             }, 403);
           }
           wallet = lockedWallet;
         } else {
           if (wallet.length < 20 || wallet.length > 128 || /\s/.test(wallet)) {
-            return json({ ok: false, error: 'Sahi BNB Chain (BEP20) wallet address daalo.' }, 400);
+            return json({ ok: false, error: 'Please enter a valid BNB Chain (BEP20) wallet address.' }, 400);
           }
         }
 
@@ -614,7 +685,7 @@ export default {
           .bind(session.user.id)
           .first();
         if (!activeAcc) {
-          return json({ ok: false, error: 'Withdrawal request ke liye active funded account hona zaroori hai.' }, 400);
+          return json({ ok: false, error: 'An active funded account is required to request a withdrawal.' }, 400);
         }
 
         if (!lockedWallet) {
@@ -636,7 +707,7 @@ export default {
       // ===== ADMIN API (Protected by ADMIN_SECRET) =====
       if (path.startsWith('/api/admin')) {
         if (!env.ADMIN_SECRET) {
-          return json({ ok: false, error: 'Worker mein ADMIN_SECRET set nahi hai.' }, 500);
+          return json({ ok: false, error: 'ADMIN_SECRET is not set on the Worker.' }, 500);
         }
         if (!isAdmin(request, env)) {
           return json({ ok: false, error: 'Invalid Admin Secret Key.' }, 401);
@@ -766,7 +837,7 @@ export default {
           }
 
           if (!targetUser) {
-            return json({ ok: false, error: 'Is UID se koi user nahi mila.' }, 404);
+            return json({ ok: false, error: 'No user found with this UID.' }, 404);
           }
 
           await env.DB.prepare('UPDATE users SET banned = ?, ban_reason = ? WHERE id = ?')
@@ -784,12 +855,12 @@ export default {
           const uidNum = Number(String(body.uid || '').replace(/[^0-9]/g, ''));
           const dbId = uidNum >= 1000 ? uidNum - 999 : uidNum;
           const wallet = String(body.wallet || '').trim();
-          if (!(dbId > 0)) return json({ ok: false, error: 'Sahi User UID daalo.' }, 400);
+          if (!(dbId > 0)) return json({ ok: false, error: 'Please enter a valid User UID.' }, 400);
           if (wallet && (wallet.length < 20 || wallet.length > 128 || /\s/.test(wallet))) {
-            return json({ ok: false, error: 'Sahi BNB Chain (BEP20) wallet address daalo.' }, 400);
+            return json({ ok: false, error: 'Please enter a valid BNB Chain (BEP20) wallet address.' }, 400);
           }
           const user = await env.DB.prepare('SELECT id FROM users WHERE id = ?').bind(dbId).first();
-          if (!user) return json({ ok: false, error: 'Is UID ka user nahi mila.' }, 404);
+          if (!user) return json({ ok: false, error: 'No user found for this UID.' }, 404);
           await env.DB.prepare('UPDATE users SET locked_wallet = ? WHERE id = ?')
             .bind(wallet, user.id)
             .run();
@@ -805,13 +876,13 @@ export default {
           const isValidWallet = (addr) => addr.length >= 20 && addr.length <= 128 && !/\s/.test(addr);
 
           if (!nextUsdt && !nextUsdc) {
-            return json({ ok: false, error: 'Kam se kam ek valid wallet address daalo.' }, 400);
+            return json({ ok: false, error: 'Please enter at least one valid wallet address.' }, 400);
           }
 
           const now = Date.now();
           if (nextUsdt) {
             if (!isValidWallet(nextUsdt)) {
-              return json({ ok: false, error: 'Sahi USDT (BNB Chain) wallet address daalo.' }, 400);
+              return json({ ok: false, error: 'Please enter a valid USDT (BNB Chain) wallet address.' }, 400);
             }
             await env.DB.prepare(
               'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at'
@@ -822,7 +893,7 @@ export default {
 
           if (nextUsdc) {
             if (!isValidWallet(nextUsdc)) {
-              return json({ ok: false, error: 'Sahi USDC (BNB Chain) wallet address daalo.' }, 400);
+              return json({ ok: false, error: 'Please enter a valid USDC (BNB Chain) wallet address.' }, 400);
             }
             await env.DB.prepare(
               'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at'
@@ -908,7 +979,7 @@ export default {
           if (!body) return json({ ok: false, error: 'Invalid JSON' }, 400);
           const email = String(body.email || '').trim().toLowerCase();
           const user = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
-          if (!user) return json({ ok: false, error: 'Trader email nahi mila.' }, 404);
+          if (!user) return json({ ok: false, error: 'Trader email not found.' }, 404);
           await env.DB.prepare(
             'INSERT INTO certificates (user_id, title, prog, amount, issued_at) VALUES (?, ?, ?, ?, ?)'
           )

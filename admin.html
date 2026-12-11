@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Admin Panel — FundedNest</title>
-  <link rel="icon" type="image/svg+xml" href="logo.svg?v=33">
-  <link rel="stylesheet" href="style.css?v=33">
+  <link rel="icon" type="image/svg+xml" href="logo.svg?v=35">
+  <link rel="stylesheet" href="style.css?v=35">
   <style>
     .adm-wrap{padding:16px 14px 48px;max-width:740px;margin:0 auto}
     .adm-pill-role{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;letter-spacing:.9px;padding:4px 9px;border-radius:999px;background:rgba(124,58,237,.24);color:#c4b5fd;border:1px solid rgba(167,139,250,.35);margin-left:6px;vertical-align:middle}
@@ -100,13 +100,13 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ccff00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
             <span>Cloudflare Worker + D1 Live</span>
           </div>
-          <p id="connMsg" class="small" style="margin-top:4px;color:#94a3b8">ADMIN_SECRET daal kar Connect Live D1 par tap karein.</p>
+          <p id="connMsg" class="small" style="margin-top:4px;color:#94a3b8">Enter your ADMIN_SECRET, then tap Connect Live D1.</p>
         </div>
         <button type="button" id="toggleConnBtn" class="adm-back-btn" style="display:none" onclick="toggleConnInputs()">Settings</button>
       </div>
       <div id="connInputs" style="margin-top:12px">
         <input id="apiUrl" class="adm-inp" value="https://fundednest.fundednestsupport.workers.dev" placeholder="Worker URL">
-        <input id="adminKey" class="adm-inp" type="password" placeholder="ADMIN_SECRET key daalo">
+        <input id="adminKey" class="adm-inp" type="password" placeholder="Enter ADMIN_SECRET key">
         <div class="adm-actions" style="margin-top:2px">
           <button type="button" class="adm-btn lime-sm" style="flex:1;padding:12px" onclick="connectLive()">Connect Live D1 →</button>
         </div>
@@ -124,7 +124,7 @@
     <div id="mainContent"></div>
   </main>
 
-  <script src="programs-data.js?v=33"></script>
+  <script src="programs-data.js?v=35"></script>
   <script>
     const SUN_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
     const MOON_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>';
@@ -268,7 +268,7 @@
       const base = getApiBase();
       const key = getAdminKey();
       if (!base || !key) {
-        setMsg('Worker URL aur ADMIN_SECRET dono daalo.', false);
+        setMsg('Please enter both the Worker URL and ADMIN_SECRET.', false);
         return;
       }
       try {
@@ -277,7 +277,7 @@
       } catch (e) {}
 
       try {
-        setMsg('Cloudflare D1 se data load ho raha hai...', true);
+        setMsg('Loading data from Cloudflare D1...', true);
         const res = await apiCall('/api/admin/overview', 'GET');
         isConnected = true;
         connCollapsed = true;
@@ -376,7 +376,7 @@
       try {
         await apiCall('/api/admin/accounts/' + id + '/delete', 'POST');
         await connectLive();
-        setMsg('Account #' + id + ' delete ho gaya ✓', true);
+        setMsg('Account #' + id + ' deleted ✓', true);
       } catch (err) {
         setMsg(err.message, false);
       }
@@ -398,13 +398,13 @@
       const prog = document.getElementById('certProg').value;
       const amount = Number(document.getElementById('certAmt').value || 0);
       if (!email || !title) {
-        setMsg('Trader email aur certificate title daalo.', false);
+        setMsg('Enter the trader email and certificate title.', false);
         return;
       }
       try {
         await apiCall('/api/admin/certificates', 'POST', { email: email, title: title, prog: prog, amount: amount });
         await connectLive();
-        setMsg('Certificate trader ko bhej diya gaya ✓', true);
+        setMsg('Certificate sent to the trader ✓', true);
       } catch (err) {
         setMsg(err.message, false);
       }
@@ -417,13 +417,13 @@
       const reason = reasonInput ? reasonInput.value.trim() : '';
 
       if (!targetUid) {
-        setMsg('Ban/Unban karne ke liye User UID (jaise 1000) daalo.', false);
+        setMsg('Enter a User UID (e.g. 1000) to ban or unban.', false);
         return;
       }
       try {
         await apiCall('/api/admin/users/ban', 'POST', { uid: targetUid, banned: !!shouldBan, reason: reason });
         await connectLive();
-        setMsg('UID #' + targetUid.replace(/[^0-9]/g, '') + (shouldBan ? ' ban ho gaya 🚫' : ' unban ho gaya ✓'), true);
+        setMsg('UID #' + targetUid.replace(/[^0-9]/g, '') + (shouldBan ? ' banned 🚫' : ' unbanned ✓'), true);
       } catch (err) {
         setMsg(err.message, false);
       }
@@ -435,7 +435,7 @@
       try {
         await apiCall('/api/admin/users/wallet', 'POST', { uid: uidNum, wallet: wallet });
         await connectLive();
-        setMsg('UID #' + uidNum + ' ka BNB wallet D1 mein update ho gaya ✓', true);
+        setMsg('BNB wallet for UID #' + uidNum + ' updated in D1 ✓', true);
       } catch (err) {
         setMsg(err.message, false);
       }
@@ -457,7 +457,7 @@
         const feeEl = document.getElementById('progFee_' + sz);
         const val = feeEl ? Number(feeEl.value) : Number(progObj[sz].fee);
         if (!(val > 0)) {
-          setMsg('$' + Number(sz).toLocaleString() + ' ki entry fee sahi daalo.', false);
+          setMsg('Please enter a valid entry fee for $' + Number(sz).toLocaleString() + '.', false);
           return;
         }
         progObj[sz].fee = val;
@@ -486,7 +486,7 @@
       const usdtAddress = document.getElementById('walletUsdt') ? document.getElementById('walletUsdt').value.trim() : '';
       const usdcAddress = document.getElementById('walletUsdc') ? document.getElementById('walletUsdc').value.trim() : '';
       if (!usdtAddress && !usdcAddress) {
-        setMsg('Kam se kam ek BNB Chain wallet address daalo.', false);
+        setMsg('Please enter at least one BNB Chain wallet address.', false);
         return;
       }
       try {
@@ -495,7 +495,7 @@
           usdcAddress: usdcAddress
         });
         data.addresses = res.addresses || data.addresses;
-        setMsg('Crypto deposit addresses Cloudflare D1 mein update ho gaye ✓', true);
+        setMsg('Crypto deposit addresses updated in Cloudflare D1 ✓', true);
         renderView();
       } catch (err) {
         setMsg(err.message, false);
@@ -520,7 +520,7 @@
           '<div class="adm-row" style="text-align:center;padding:24px 16px">' +
           '  <div style="width:48px;height:48px;border-radius:14px;background:rgba(124,58,237,.2);color:#ccff00;display:inline-flex;align-items:center;justify-content:center;margin-bottom:10px">' + ICONS.wallets + '</div>' +
           '  <div style="font-size:15px;font-weight:800;margin-bottom:6px">Live D1 Admin Access</div>' +
-          '  <div class="small">Data dekhne aur manage karne ke liye upar apna <b>ADMIN_SECRET</b> daal kar <b>Connect Live D1 →</b> par tap karein.</div>' +
+          '  <div class="small">To view and manage data, enter your <b>ADMIN_SECRET</b> above and tap <b>Connect Live D1 →</b>.</div>' +
           '</div>';
         return;
       }
@@ -553,7 +553,7 @@
       }
 
       if (currentSection === 'orders') {
-        const autoNote = '<div class="adm-row small" style="padding:11px 14px">🕒 <b>Auto-Cleanup:</b> Orders D1 mein 3 din tak rehti hain, uske baad automatically hat jaati hain.</div>';
+        const autoNote = '<div class="adm-row small" style="padding:11px 14px">🕒 <b>Auto-Cleanup:</b> Orders stay in D1 for 3 days, then are removed automatically.</div>';
         main.innerHTML = autoNote + (data.orders.length
           ? data.orders.map(function (o) {
               const uidLabel = o.user_uid ? ' • UID #' + esc(o.user_uid) : '';
@@ -568,7 +568,7 @@
                 '</div>'
               );
             }).join('')
-          : '<div class="adm-row small">Koi order abhi nahi hai.</div>');
+          : '<div class="adm-row small">No orders yet.</div>');
         return;
       }
 
@@ -576,7 +576,7 @@
         const banBox =
           '<div class="adm-row">' +
           '  <div style="font-weight:700;font-size:14px;margin-bottom:8px">Ban / Unban Fraud User (by UID)</div>' +
-          '  <input id="banUidInput" class="adm-inp" placeholder="User UID daalo (jaise 1000, 1001, 1002)">' +
+          '  <input id="banUidInput" class="adm-inp" placeholder="Enter User UID (e.g. 1000, 1001, 1002)">' +
           '  <input id="banReasonInput" class="adm-inp" placeholder="Ban reason (optional, e.g. Fraud / Rule Breach)">' +
           '  <div class="adm-actions" style="margin-top:2px">' +
           '    <button type="button" class="adm-btn no" onclick="banUserAction(null, true)">Ban User by UID</button>' +
@@ -594,7 +594,7 @@
                 '  <div class="small">' + esc(u.email) + ' • DOB: ' + esc(u.dob) + '</div>' +
                 (isBanned && u.ban_reason ? '<div class="small" style="color:#f87171;margin-top:4px">Reason: ' + esc(u.ban_reason) + '</div>' : '') +
                 '  <div style="margin-top:10px">' +
-                '    <div class="small" style="font-weight:700;margin-bottom:4px">User BNB Wallet (Sirf Admin badal sakta hai)</div>' +
+                '    <div class="small" style="font-weight:700;margin-bottom:4px">User BNB Wallet (Admin only)</div>' +
                 '    <div style="display:flex;gap:6px;align-items:center">' +
                 '      <input id="userWallet_' + Number(uidNum) + '" class="adm-inp" style="margin-bottom:0;font-size:12px" placeholder="0x... BNB address" value="' + esc(u.locked_wallet || '') + '">' +
                 '      <button type="button" class="adm-btn pri" onclick="adminUpdateUserWallet(' + Number(uidNum) + ')">Save</button>' +
@@ -608,7 +608,7 @@
                 '</div>'
               );
             }).join('')
-          : '<div class="adm-row small">Koi registered trader nahi hai.</div>');
+          : '<div class="adm-row small">No registered traders yet.</div>');
         return;
       }
 
@@ -627,7 +627,7 @@
                 '</div>'
               );
             }).join('')
-          : '<div class="adm-row small">Abhi koi billing details save nahi hui hain.</div>';
+          : '<div class="adm-row small">No billing details saved yet.</div>';
         return;
       }
 
@@ -650,12 +650,12 @@
                 '</div>'
               );
             }).join('')
-          : '<div class="adm-row small">Koi active funded account nahi hai.</div>';
+          : '<div class="adm-row small">No active funded accounts yet.</div>';
         return;
       }
 
       if (currentSection === 'payouts') {
-        const autoPayNote = '<div class="adm-row small" style="padding:11px 14px">🕒 <b>Auto-Cleanup:</b> Payout requests D1 mein 3 din tak rehti hain, uske baad automatically hat jaati hain.</div>';
+        const autoPayNote = '<div class="adm-row small" style="padding:11px 14px">🕒 <b>Auto-Cleanup:</b> Payout requests stay in D1 for 3 days, then are removed automatically.</div>';
         main.innerHTML = autoPayNote + (data.payouts.length
           ? data.payouts.map(function (p) {
               const recName = p.recipient_name || p.trader_name || 'Trader';
@@ -685,7 +685,7 @@
                 '</div>'
               );
             }).join('')
-          : '<div class="adm-row small">Koi payout request nahi hai.</div>');
+          : '<div class="adm-row small">No payout requests yet.</div>');
         return;
       }
 
@@ -730,7 +730,7 @@
         main.innerHTML =
           '<div class="adm-row">' +
           '  <div style="font-weight:700;font-size:14px;margin-bottom:6px">Crypto Deposit Addresses (BNB Chain)</div>' +
-          '  <div class="small" style="margin-bottom:12px">Sirf Admin (ADMIN_SECRET) yahan se BNB Chain deposit addresses set ya change kar sakta hai — koi user ise change nahi kar sakta.</div>' +
+          '  <div class="small" style="margin-bottom:12px">Only an admin (ADMIN_SECRET) can set or change BNB Chain deposit addresses here — users cannot change them.</div>' +
           '  <div class="adm-row-top"><span class="small" style="font-weight:700">USDT (BNB Chain / BEP20)</span>' + (addrs.USDT ? '<span class="adm-badge paid">Active</span>' : '<span class="adm-badge pending">Not Set</span>') + '</div>' +
           '  <input id="walletUsdt" class="adm-inp" placeholder="0x... USDT BNB Chain wallet address" value="' + esc(addrs.USDT) + '">' +
           '  <div class="adm-row-top"><span class="small" style="font-weight:700">USDC (BNB Chain / BEP20)</span>' + (addrs.USDC ? '<span class="adm-badge paid">Active</span>' : '<span class="adm-badge pending">Not Set</span>') + '</div>' +
@@ -748,7 +748,7 @@
         '<div class="adm-row">' +
         '  <div style="font-weight:700;font-size:14px;margin-bottom:10px">Send Certificate to Trader</div>' +
         '  <datalist id="certUsersList">' + userOpts + '</datalist>' +
-        '  <input id="certEmail" class="adm-inp" list="certUsersList" placeholder="Trader Email select ya type karein">' +
+        '  <input id="certEmail" class="adm-inp" list="certUsersList" placeholder="Select or type trader email">' +
         '  <select class="adm-inp" onchange="applyCertPreset(this)"><option value="">-- Quick Certificate Preset (Optional) --</option><option value="Funded Trader Certificate">Funded Trader Certificate</option><option value="Phase 1 Evaluation Passed">Phase 1 Evaluation Passed</option><option value="Phase 2 Evaluation Passed">Phase 2 Evaluation Passed</option><option value="Verified Payout Certificate">Verified Payout Certificate</option></select>' +
         '  <input id="certTitle" class="adm-inp" value="Funded Trader Certificate" placeholder="Certificate Title">' +
         '  <select id="certProg" class="adm-inp"><option>Instant</option><option>One-Step</option><option>Two-Step</option></select>' +
