@@ -347,6 +347,20 @@
       if (inp && sel.value) inp.value = sel.value;
     }
 
+    async function updateAccountBalance(id) {
+      const balEl = document.getElementById('accBal_' + id);
+      const stEl = document.getElementById('accSt_' + id);
+      const balance = balEl ? Number(balEl.value) : 0;
+      const status = stEl ? stEl.value : 'active';
+      try {
+        await apiCall('/api/admin/accounts/' + id + '/update', 'POST', { balance: balance, status: status });
+        await connectLive();
+        setMsg('Account #' + id + ' balance & status updated ✓', true);
+      } catch (err) {
+        setMsg(err.message, false);
+      }
+    }
+
     async function deleteAccount(id, btn) {
       if (btn && !btn.dataset.confirmDelete) {
         btn.dataset.confirmDelete = '1';
@@ -625,7 +639,14 @@
                 '<div class="adm-row">' +
                 '  <div class="adm-row-top"><b>' + esc(a.prog) + ' $' + Number(a.account_size).toLocaleString() + '</b><span class="adm-badge ' + esc(a.status) + '">' + esc(a.status) + '</span></div>' +
                 '  <div class="small">' + esc(a.trader_name || '') + ' (' + esc(a.trader_email || '') + ')' + uidText + ' • ' + esc(a.platform) + ' • Balance: $' + Number(a.balance).toLocaleString() + '</div>' +
-                '  <div class="adm-actions"><button type="button" class="adm-btn no" onclick="deleteAccount(' + Number(a.id) + ', this)">Delete Account</button></div>' +
+                '  <div style="display:grid;grid-template-columns:1fr 120px;gap:6px;margin-top:10px">' +
+                '    <input id="accBal_' + Number(a.id) + '" class="adm-inp" style="margin-bottom:0;font-size:12px" type="number" step="any" value="' + esc(a.balance) + '" placeholder="Live Balance ($)">' +
+                '    <select id="accSt_' + Number(a.id) + '" class="adm-inp" style="margin-bottom:0;font-size:12px"><option value="active"' + (a.status === 'active' ? ' selected' : '') + '>active</option><option value="breached"' + (a.status === 'breached' ? ' selected' : '') + '>breached</option></select>' +
+                '  </div>' +
+                '  <div class="adm-actions">' +
+                '    <button type="button" class="adm-btn pri" onclick="updateAccountBalance(' + Number(a.id) + ')">Update Balance</button>' +
+                '    <button type="button" class="adm-btn no" onclick="deleteAccount(' + Number(a.id) + ', this)">Delete Account</button>' +
+                '  </div>' +
                 '</div>'
               );
             }).join('')

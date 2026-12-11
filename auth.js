@@ -328,6 +328,7 @@
       '    <div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:#666">Member Since</span><b id="profileSince"></b></div>' +
       '    <div id="profilePlanRow" style="display:none;justify-content:space-between;font-size:13px"><span style="color:#666">Selected Plan</span><b id="profilePlan"></b></div>' +
       '  </div>' +
+      '  <button type="button" id="profilePanelBtn" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border:none;border-radius:12px;background:#7c3aed;color:#fff;font-weight:800;cursor:pointer;font-size:15px;margin-bottom:10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg><span>Live Trading Panel &amp; Graph →</span></button>' +
       '  <button type="button" id="profileDashBtn" style="width:100%;padding:14px;border:none;border-radius:12px;background:#ccff00;color:#000;font-weight:800;cursor:pointer;font-size:15px;margin-bottom:10px">Open Dashboard →</button>' +
       '  <button type="button" id="profileLogoutBtn" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:12px;background:#fff;color:#dc2626;font-weight:700;cursor:pointer;font-size:14px">Logout</button>' +
       '</div>';
@@ -336,6 +337,10 @@
       if (e.target === modal) closeProfile();
     });
     modal.querySelector('#profileCloseBtn').addEventListener('click', closeProfile);
+    modal.querySelector('#profilePanelBtn').addEventListener('click', function () {
+      closeProfile();
+      global.location.href = 'trading-panel.html';
+    });
     modal.querySelector('#profileDashBtn').addEventListener('click', function () {
       closeProfile();
       global.location.href = 'dashboard.html';
