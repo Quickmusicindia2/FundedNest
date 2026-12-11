@@ -4,24 +4,62 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Admin Panel — FundedNest</title>
-  <link rel="icon" type="image/svg+xml" href="logo.svg?v=30">
-  <link rel="stylesheet" href="style.css?v=30">
+  <link rel="icon" type="image/svg+xml" href="logo.svg?v=33">
+  <link rel="stylesheet" href="style.css?v=33">
   <style>
+    .adm-wrap{padding:16px 14px 48px;max-width:740px;margin:0 auto}
+    .adm-pill-role{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;letter-spacing:.9px;padding:4px 9px;border-radius:999px;background:rgba(124,58,237,.24);color:#c4b5fd;border:1px solid rgba(167,139,250,.35);margin-left:6px;vertical-align:middle}
+    body.light .adm-pill-role{background:#ede9fe;color:#5b21b6;border-color:#c4b5fd}
+    .adm-status-dot{width:7px;height:7px;border-radius:50%;background:#facc15;display:inline-block}
+    .adm-status-dot.live{background:#22c55e;box-shadow:0 0 8px rgba(34,197,94,.7)}
+
+    .adm-menu{display:none;position:fixed;top:74px;left:12px;right:12px;max-width:440px;margin:0 auto;background:#0f172a;padding:14px;border-radius:22px;border:1px solid rgba(255,255,255,.14);box-shadow:0 24px 60px rgba(0,0,0,.72);z-index:60;max-height:80vh;overflow-y:auto}
+    .adm-menu.open{display:block}
+    body.light .adm-menu{background:#ffffff;border-color:#e2e8f0;box-shadow:0 24px 60px rgba(15,23,42,.18)}
+    .adm-menu-head{font-size:11px;font-weight:800;letter-spacing:1.2px;color:#94a3b8;padding:4px 10px 10px;text-transform:uppercase}
+    .adm-menu-item{display:flex;align-items:center;justify-content:space-between;width:100%;padding:11px 12px;border-radius:14px;border:none;background:transparent;color:#f8fafc;font:inherit;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:4px;text-align:left;transition:background .15s}
+    .adm-menu-item:hover,.adm-menu-item.active{background:rgba(124,58,237,.22);color:#ccff00}
+    body.light .adm-menu-item{color:#0f172a}
+    body.light .adm-menu-item:hover,body.light .adm-menu-item.active{background:#ede9fe;color:#5b21b6}
+    .adm-menu-left{display:flex;align-items:center;gap:10px}
+    .adm-menu-ico{width:32px;height:32px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#ccff00;flex-shrink:0}
+    body.light .adm-menu-ico{background:#f1f5f9;border-color:#cbd5e1;color:#6d28d9}
+    .adm-menu-cnt{font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.08);color:#cbd5e1}
+    body.light .adm-menu-cnt{background:#f1f5f9;color:#475569}
+
+    .adm-conn-card{background:linear-gradient(145deg,rgba(124,58,237,.14),rgba(15,23,42,.95));border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:16px;margin-bottom:14px}
+    body.light .adm-conn-card{background:linear-gradient(145deg,#faf5ff,#ffffff);border-color:#e2e8f0}
+    .adm-conn-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+
     .adm-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
-    .adm-stat{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:14px}
-    .adm-stat span{display:block;font-size:11px;color:#94a3b8;letter-spacing:1px}
-    .adm-stat b{display:block;font-size:24px;margin-top:4px;color:#ccff00}
-    body.light .adm-stat{background:#fff;border-color:#e2e8f0}
+    .adm-stat{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:6px}
+    .adm-stat-top{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#94a3b8;font-weight:700;letter-spacing:.8px}
+    .adm-stat b{font-size:26px;color:#ccff00;line-height:1}
+    body.light .adm-stat{background:#ffffff;border-color:#e2e8f0;box-shadow:0 4px 16px rgba(15,23,42,.04)}
     body.light .adm-stat b{color:#6d28d9}
-    .adm-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin:14px 0}
-    .adm-tab{white-space:nowrap;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#cbd5e1;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
-    .adm-tab.active{background:#7c3aed;border-color:#7c3aed;color:#fff}
-    body.light .adm-tab{background:#fff;border-color:#cbd5e1;color:#334155}
-    body.light .adm-tab.active{background:#6d28d9;border-color:#6d28d9;color:#fff}
-    .adm-row{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:14px;margin-bottom:10px}
-    body.light .adm-row{background:#fff;border-color:#e2e8f0}
-    .adm-row-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
-    .adm-badge{font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;text-transform:uppercase}
+
+    .adm-hub-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+    .adm-tile{display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:14px;border-radius:18px;border:1px solid rgba(255,255,255,.11);background:rgba(255,255,255,.04);color:#f8fafc;text-align:left;cursor:pointer;font:inherit;transition:transform .12s,border-color .15s,background .15s}
+    .adm-tile:hover{border-color:rgba(204,255,0,.45);background:rgba(255,255,255,.07)}
+    body.light .adm-tile{background:#ffffff;border-color:#e2e8f0;color:#0f172a;box-shadow:0 4px 14px rgba(15,23,42,.04)}
+    body.light .adm-tile:hover{border-color:#7c3aed;background:#faf5ff}
+    .adm-tile-top{display:flex;justify-content:space-between;align-items:center;width:100%}
+    .adm-tile-ico{width:38px;height:38px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:rgba(124,58,237,.22);border:1px solid rgba(167,139,250,.28);color:#ccff00}
+    body.light .adm-tile-ico{background:#ede9fe;border-color:#ddd6fe;color:#6d28d9}
+    .adm-tile-title{font-size:14px;font-weight:800}
+    .adm-tile-sub{font-size:11px;color:#94a3b8;margin-top:2px}
+    body.light .adm-tile-sub{color:#64748b}
+
+    .adm-page-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:10px 14px;margin:10px 0 14px}
+    body.light .adm-page-bar{background:#ffffff;border-color:#e2e8f0}
+    .adm-back-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#f8fafc;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+    body.light .adm-back-btn{background:#f1f5f9;border-color:#cbd5e1;color:#0f172a}
+    .adm-page-title{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:800}
+
+    .adm-row{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.11);border-radius:18px;padding:15px;margin-bottom:10px}
+    body.light .adm-row{background:#ffffff;border-color:#e2e8f0;box-shadow:0 3px 12px rgba(15,23,42,.04)}
+    .adm-row-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+    .adm-badge{font-size:10px;font-weight:800;padding:4px 9px;border-radius:999px;text-transform:uppercase;letter-spacing:.4px}
     .adm-badge.pending{background:rgba(234,179,8,.18);color:#facc15}
     .adm-badge.approved{background:rgba(124,58,237,.26);color:#c4b5fd}
     .adm-badge.active,.adm-badge.paid{background:rgba(34,197,94,.18);color:#22c55e}
@@ -29,104 +67,111 @@
     body.light .adm-badge.pending{color:#a16207}
     body.light .adm-badge.approved{color:#6d28d9}
     body.light .adm-badge.active,body.light .adm-badge.paid{color:#15803d}
+
     .adm-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-    .adm-btn{padding:8px 12px;border-radius:10px;border:none;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+    .adm-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 13px;border-radius:11px;border:none;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
     .adm-btn.ok{background:#22c55e;color:#052e16}
-    .adm-btn.no{background:rgba(239,68,68,.18);color:#f87171;border:1px solid rgba(239,68,68,.35)}
+    .adm-btn.no{background:rgba(239,68,68,.16);color:#f87171;border:1px solid rgba(239,68,68,.35)}
     .adm-btn.pri{background:#7c3aed;color:#fff}
+    .adm-btn.lime-sm{background:#ccff00;color:#05070d}
     .adm-inp{width:100%;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#fff;font:inherit;font-size:14px;margin-bottom:10px;outline:none}
-    body.light .adm-inp{background:#fff;border-color:#cbd5e1;color:#0f172a}
+    body.light .adm-inp{background:#f8fafc;border-color:#cbd5e1;color:#0f172a}
+    .adm-inp option{background:#0f172a;color:#f8fafc}
+    body.light .adm-inp option{background:#ffffff;color:#0f172a}
   </style>
 </head>
 <body>
   <header class="topbar">
-    <a href="index.html" class="logo logo-btn" style="text-decoration:none"><img src="logo.svg?v=24" alt="" class="logo-mark"><span>F<span class="lime-text">NEST</span></span></a>
+    <button type="button" class="logo logo-btn" onclick="openSection('overview')" aria-label="Admin Home"><img src="logo.svg?v=33" alt="" class="logo-mark"><span>F<span class="lime-text">NEST</span></span><span class="adm-pill-role"><span id="liveDot" class="adm-status-dot"></span>ADMIN</span></button>
     <div class="top-right">
-      <button type="button" class="icon-btn" onclick="toggleAdminTheme()" id="themeBtn" aria-label="Toggle theme"><span id="themeIcon" style="display:inline-flex;width:20px;height:20px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></span></button>
-      <a href="index.html" class="menu-btn" aria-label="Home" title="Home" style="text-decoration:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path class="menu-accent" d="M9.5 21v-6.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V21"/></svg></a>
+      <button type="button" class="icon-btn" onclick="toggleAdminTheme()" id="themeBtn" aria-label="Toggle theme"><span id="themeIcon" style="display:inline-flex;width:20px;height:20px"></span></button>
+      <button type="button" class="menu-btn" onclick="toggleAdmMenu()" aria-label="Open Admin Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6.5" x2="20" y2="6.5"/><line class="menu-accent" x1="4" y1="12" x2="15.5" y2="12"/><line x1="4" y1="17.5" x2="20" y2="17.5"/></svg></button>
+      <a href="index.html" class="menu-btn" aria-label="Site Home" title="Site Home" style="text-decoration:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path class="menu-accent" d="M9.5 21v-6.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V21"/></svg></a>
     </div>
   </header>
 
-  <section style="padding-top:20px">
-    <p class="label">ADMIN CONTROL</p>
-    <h2>FundedNest <span class="lime-text">Admin Panel</span></h2>
+  <nav id="admMenu" class="adm-menu" aria-label="Admin Navigation"></nav>
 
-    <div class="card" style="margin-bottom:14px">
-      <div style="font-size:13px;font-weight:700;margin-bottom:10px">Cloudflare Worker + D1 Connection</div>
-      <input id="apiUrl" class="adm-inp" value="https://fundednest.fundednestsupport.workers.dev" placeholder="Worker URL (e.g. https://fundednest.fundednestsupport.workers.dev)">
-      <input id="adminKey" class="adm-inp" type="password" placeholder="ADMIN_SECRET key">
-      <div class="adm-actions" style="margin-top:2px">
-        <button type="button" class="adm-btn pri" onclick="connectLive()">Connect Live D1</button>
-        <button type="button" class="adm-btn ok" onclick="loadDemo(false)">Demo Preview Mode</button>
-        <button type="button" id="resetDemoBtn" class="adm-btn no" style="display:none" onclick="loadDemo(true)">Reset Demo</button>
+  <main class="adm-wrap">
+    <div id="connCard" class="adm-conn-card">
+      <div class="adm-conn-bar">
+        <div>
+          <div style="font-size:14px;font-weight:800;display:flex;align-items:center;gap:8px">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ccff00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+            <span>Cloudflare Worker + D1 Live</span>
+          </div>
+          <p id="connMsg" class="small" style="margin-top:4px;color:#94a3b8">ADMIN_SECRET daal kar Connect Live D1 par tap karein.</p>
+        </div>
+        <button type="button" id="toggleConnBtn" class="adm-back-btn" style="display:none" onclick="toggleConnInputs()">Settings</button>
       </div>
-      <p id="connMsg" class="small" style="margin-top:10px"></p>
+      <div id="connInputs" style="margin-top:12px">
+        <input id="apiUrl" class="adm-inp" value="https://fundednest.fundednestsupport.workers.dev" placeholder="Worker URL">
+        <input id="adminKey" class="adm-inp" type="password" placeholder="ADMIN_SECRET key daalo">
+        <div class="adm-actions" style="margin-top:2px">
+          <button type="button" class="adm-btn lime-sm" style="flex:1;padding:12px" onclick="connectLive()">Connect Live D1 →</button>
+        </div>
+      </div>
     </div>
 
-    <div class="adm-grid">
-      <div class="adm-stat"><span>TOTAL USERS</span><b id="stUsers">0</b></div>
-      <div class="adm-stat"><span>PENDING ORDERS</span><b id="stOrders">0</b></div>
-      <div class="adm-stat"><span>ACTIVE ACCOUNTS</span><b id="stAccs">0</b></div>
-      <div class="adm-stat"><span>PAYOUT REQUESTS</span><b id="stPays">0</b></div>
+    <div id="pageBar" class="adm-page-bar" style="display:none">
+      <button type="button" class="adm-back-btn" onclick="openSection('overview')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        <span>Admin Home</span>
+      </button>
+      <div id="pageTitle" class="adm-page-title"></div>
     </div>
 
-    <div class="adm-tabs">
-      <button type="button" class="adm-tab active" onclick="switchTab('orders', this)">Orders</button>
-      <button type="button" class="adm-tab" onclick="switchTab('users', this)">Users</button>
-      <button type="button" class="adm-tab" onclick="switchTab('billing', this)">Billing Details</button>
-      <button type="button" class="adm-tab" onclick="switchTab('accounts', this)">Accounts</button>
-      <button type="button" class="adm-tab" onclick="switchTab('payouts', this)">Payouts</button>
-      <button type="button" class="adm-tab" onclick="switchTab('certs', this)">Certificates</button>
-      <button type="button" class="adm-tab" onclick="switchTab('programs', this)">Programs &amp; Rules</button>
-      <button type="button" class="adm-tab" onclick="switchTab('wallets', this)">Wallets</button>
-    </div>
+    <div id="mainContent"></div>
+  </main>
 
-    <div id="tabBody"></div>
-  </section>
-
-  <script src="programs-data.js?v=31"></script>
+  <script src="programs-data.js?v=33"></script>
   <script>
     const SUN_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
     const MOON_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>';
 
-    const DEMO_STORAGE_KEY = 'fn-admin-demo-v1';
-    let mode = 'demo';
-    let currentTab = 'orders';
+    const ICONS = {
+      overview: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>',
+      orders: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+      users: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+      billing: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
+      accounts: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>',
+      payouts: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c0-1.1-1.1-2-2.5-2s-2.5.9-2.5 2 1.1 1.8 2.5 2.2 2.5 1.1 2.5 2.3-1.1 2-2.5 2-2.5-.9-2.5-2M12 6v1.5M12 16.5V18"/></svg>',
+      certs: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>',
+      programs: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>',
+      wallets: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>'
+    };
+
+    const SECTIONS = [
+      { key: 'overview', label: 'Admin Home', sub: 'Stats & navigation' },
+      { key: 'orders', label: 'Orders', sub: 'Approve or reject' },
+      { key: 'users', label: 'Users & Ban', sub: 'UID 1000+, wallet, ban' },
+      { key: 'billing', label: 'Billing Details', sub: 'Saved trader addresses' },
+      { key: 'accounts', label: 'Accounts', sub: 'Active & delete' },
+      { key: 'payouts', label: 'Payouts', sub: 'Approve & pay Binance' },
+      { key: 'certs', label: 'Certificates', sub: 'Send to trader' },
+      { key: 'programs', label: 'Programs & Rules', sub: 'Entry fees & limits' },
+      { key: 'wallets', label: 'Wallets (BNB)', sub: 'USDT & USDC deposit' }
+    ];
+
+    let isConnected = false;
+    let currentSection = 'overview';
     let editProgName = 'Instant';
+    let connCollapsed = false;
+
     function cloneDefaultPrograms() {
       return JSON.parse(JSON.stringify(window.FUNDEDNEST_PROGRAMS || {}));
     }
-    let data = { users: [], orders: [], accounts: [], payouts: [], certificates: [], billingDetails: [], addresses: { USDT: '', USDC: '' }, addressLocks: { USDT: false, USDC: false }, programsConfig: cloneDefaultPrograms() };
 
-    function defaultDemoData() {
-      const now = Date.now();
-      return {
-        users: [
-          { id: 1, uid: 1000, name: 'Demo Trader', dob: '1999-05-14', email: 'demo@fundednest.test', created_at: now - 86400000 }
-        ],
-        orders: [
-          { id: 101, user_id: 1, user_uid: 1000, trader_name: 'Demo Trader', email: 'demo@fundednest.test', prog: 'Instant', amt: 5000, platform: 'MetaTrader 5', total_fee: 44.1, coin: 'USDT', network: 'BNB Chain', status: 'pending', created_at: now - 3600000 }
-        ],
-        billingDetails: [
-          { source: 'order', order_id: 101, user_uid: 1000, name: 'Demo Trader', email: 'demo@fundednest.test', phone: '+91 9876543210', street: 'Demo Street 12', apt: '', city: 'Jaipur', region: 'Rajasthan', postal: '302001', country: 'India', prog: 'Instant', amt: 5000, created_at: now - 3600000 }
-        ],
-        accounts: [],
-        payouts: [],
-        certificates: []
-      };
-    }
-
-    function saveDemoData() {
-      if (mode !== 'demo') return;
-      try {
-        localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(data));
-      } catch (e) {}
-    }
-
-    function updateDemoBtnVisibility() {
-      const resetBtn = document.getElementById('resetDemoBtn');
-      if (resetBtn) resetBtn.style.display = mode === 'demo' ? 'inline-block' : 'none';
-    }
+    let data = {
+      users: [],
+      orders: [],
+      accounts: [],
+      payouts: [],
+      certificates: [],
+      billingDetails: [],
+      addresses: { USDT: '', USDC: '' },
+      programsConfig: cloneDefaultPrograms()
+    };
 
     function esc(v) {
       return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
@@ -145,6 +190,19 @@
       try { localStorage.setItem('fn-theme', isLight ? 'light' : 'dark'); } catch (e) {}
     }
 
+    function toggleAdmMenu(force) {
+      const m = document.getElementById('admMenu');
+      if (!m) return;
+      if (typeof force === 'boolean') m.classList.toggle('open', force);
+      else m.classList.toggle('open');
+    }
+
+    function toggleConnInputs() {
+      connCollapsed = !connCollapsed;
+      const box = document.getElementById('connInputs');
+      if (box) box.style.display = connCollapsed ? 'none' : 'block';
+    }
+
     function setMsg(text, ok) {
       const el = document.getElementById('connMsg');
       el.style.color = ok ? '#22c55e' : '#f87171';
@@ -160,19 +218,50 @@
     }
 
     async function apiCall(path, method, body) {
-      const base = getApiBase();
-      const key = getAdminKey();
-      const res = await fetch(base + path, {
+      const res = await fetch(getApiBase() + path, {
         method: method || 'GET',
         headers: {
           'Content-Type': 'application/json',
-          'X-Admin-Key': key
+          'X-Admin-Key': getAdminKey()
         },
         body: body ? JSON.stringify(body) : undefined
       });
       const json = await res.json();
       if (!res.ok || !json.ok) throw new Error(json.error || 'Request failed');
       return json;
+    }
+
+    function getSectionCount(key) {
+      if (key === 'orders') return data.orders.filter(function (o) { return o.status === 'pending'; }).length;
+      if (key === 'users') return data.users.length;
+      if (key === 'billing') return data.billingDetails.length;
+      if (key === 'accounts') return data.accounts.length;
+      if (key === 'payouts') return data.payouts.filter(function (p) { return p.status === 'pending' || p.status === 'approved'; }).length;
+      if (key === 'certs') return data.certificates.length;
+      return '';
+    }
+
+    function renderMenu() {
+      const menu = document.getElementById('admMenu');
+      if (!menu) return;
+      menu.innerHTML =
+        '<div class="adm-menu-head">Admin Navigation</div>' +
+        SECTIONS.map(function (sec) {
+          const cnt = getSectionCount(sec.key);
+          return (
+            '<button type="button" class="adm-menu-item' + (currentSection === sec.key ? ' active' : '') + '" onclick="openSection(\'' + sec.key + '\')">' +
+            '  <span class="adm-menu-left"><span class="adm-menu-ico">' + ICONS[sec.key] + '</span><span>' + sec.label + '</span></span>' +
+            (cnt !== '' ? '<span class="adm-menu-cnt">' + cnt + '</span>' : '') +
+            '</button>'
+          );
+        }).join('');
+    }
+
+    function openSection(key) {
+      currentSection = key || 'overview';
+      toggleAdmMenu(false);
+      renderView();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     async function connectLive() {
@@ -188,9 +277,13 @@
       } catch (e) {}
 
       try {
+        setMsg('Cloudflare D1 se data load ho raha hai...', true);
         const res = await apiCall('/api/admin/overview', 'GET');
-        mode = 'live';
-        updateDemoBtnVisibility();
+        isConnected = true;
+        connCollapsed = true;
+        document.getElementById('liveDot').classList.add('live');
+        document.getElementById('toggleConnBtn').style.display = 'inline-flex';
+        document.getElementById('connInputs').style.display = 'none';
         data = {
           users: res.users || [],
           orders: res.orders || [],
@@ -199,69 +292,28 @@
           certificates: res.certificates || [],
           billingDetails: res.billingDetails || [],
           addresses: res.addresses || { USDT: '', USDC: '' },
-          addressLocks: res.addressLocks || { USDT: false, USDC: false },
           programsConfig: res.programsConfig || cloneDefaultPrograms()
         };
-        setMsg('Live D1 Database connected ✅', true);
-        renderAll();
+        setMsg('Live Cloudflare D1 Connected ✓', true);
+        renderView();
       } catch (err) {
+        isConnected = false;
+        document.getElementById('liveDot').classList.remove('live');
         setMsg('Connection error: ' + err.message, false);
       }
     }
 
-    function loadDemo(reset) {
-      mode = 'demo';
-      updateDemoBtnVisibility();
-      let loaded = null;
-      if (!reset) {
-        try {
-          const raw = localStorage.getItem(DEMO_STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && Array.isArray(parsed.orders)) loaded = parsed;
-          }
-        } catch (e) {}
-      }
-      data = loaded || defaultDemoData();
-      saveDemoData();
-      setMsg(
-        reset
-          ? 'Demo data reset ho gaya. Note: Yeh sirf UI preview hai — real orders approve karne ke liye ADMIN_SECRET daal kar Connect Live D1 dabao.'
-          : 'Demo Preview Mode active — yeh sirf UI preview hai (is browser mein saved). Real D1 orders ke liye ADMIN_SECRET daal kar Connect Live D1 dabao.',
-        true
-      );
-      renderAll();
-    }
-
     async function approveOrder(id) {
-      if (mode === 'demo') {
-        const ord = data.orders.find(function (o) { return o.id === id; });
-        if (ord && ord.status !== 'approved') {
-          ord.status = 'approved';
-          data.accounts.unshift({ id: Date.now(), trader_name: ord.trader_name, trader_email: ord.email, prog: ord.prog, account_size: ord.amt, platform: ord.platform, balance: ord.amt, status: 'active' });
-          saveDemoData();
-        }
-        renderAll();
-        return;
-      }
       try {
         await apiCall('/api/admin/orders/' + id + '/approve', 'POST');
         await connectLive();
+        setMsg('Order #' + id + ' approved & funded account activated ✓', true);
       } catch (err) {
         setMsg(err.message, false);
       }
     }
 
     async function rejectOrder(id) {
-      if (mode === 'demo') {
-        const ord = data.orders.find(function (o) { return o.id === id; });
-        if (ord) {
-          ord.status = 'rejected';
-          saveDemoData();
-        }
-        renderAll();
-        return;
-      }
       try {
         await apiCall('/api/admin/orders/' + id + '/reject', 'POST');
         await connectLive();
@@ -307,34 +359,20 @@
         }, 3500);
         return;
       }
-      if (mode === 'demo') {
-        data.accounts = data.accounts.filter(function (a) { return Number(a.id) !== Number(id); });
-        saveDemoData();
-        renderAll();
-        return;
-      }
       try {
         await apiCall('/api/admin/accounts/' + id + '/delete', 'POST');
-        setMsg('Account #' + id + ' delete ho gaya ✅', true);
         await connectLive();
+        setMsg('Account #' + id + ' delete ho gaya ✓', true);
       } catch (err) {
         setMsg(err.message, false);
       }
     }
 
     async function setPayoutStatus(id, status) {
-      if (mode === 'demo') {
-        const p = data.payouts.find(function (x) { return x.id === id; });
-        if (p) {
-          p.status = status;
-          saveDemoData();
-        }
-        renderAll();
-        return;
-      }
       try {
         await apiCall('/api/admin/payouts/' + id + '/status', 'POST', { status: status });
         await connectLive();
+        setMsg('Payout #' + id + ' -> ' + status.toUpperCase() + ' ✓', true);
       } catch (err) {
         setMsg(err.message, false);
       }
@@ -349,15 +387,10 @@
         setMsg('Trader email aur certificate title daalo.', false);
         return;
       }
-      if (mode === 'demo') {
-        data.certificates.unshift({ id: Date.now(), trader_email: email, title: title, prog: prog, amount: amount, issued_at: Date.now() });
-        saveDemoData();
-        renderAll();
-        return;
-      }
       try {
         await apiCall('/api/admin/certificates', 'POST', { email: email, title: title, prog: prog, amount: amount });
         await connectLive();
+        setMsg('Certificate trader ko bhej diya gaya ✓', true);
       } catch (err) {
         setMsg(err.message, false);
       }
@@ -373,19 +406,22 @@
         setMsg('Ban/Unban karne ke liye User UID (jaise 1000) daalo.', false);
         return;
       }
-      if (mode !== 'live') {
-        const u = data.users.find(function (x) { return String(x.uid || (999 + Number(x.id))) === targetUid.replace(/[^0-9]/g, ''); });
-        if (!u) { setMsg('Is UID ka user nahi mila.', false); return; }
-        u.banned = shouldBan ? 1 : 0;
-        u.ban_reason = shouldBan ? reason : '';
-        saveDemoData();
-        renderTab();
-        return;
-      }
       try {
         await apiCall('/api/admin/users/ban', 'POST', { uid: targetUid, banned: !!shouldBan, reason: reason });
-        setMsg('UID #' + targetUid.replace(/[^0-9]/g, '') + (shouldBan ? ' ban ho gaya 🚫' : ' unban ho gaya ✅'), true);
         await connectLive();
+        setMsg('UID #' + targetUid.replace(/[^0-9]/g, '') + (shouldBan ? ' ban ho gaya 🚫' : ' unban ho gaya ✓'), true);
+      } catch (err) {
+        setMsg(err.message, false);
+      }
+    }
+
+    async function adminUpdateUserWallet(uidNum) {
+      const inp = document.getElementById('userWallet_' + uidNum);
+      const wallet = inp ? inp.value.trim() : '';
+      try {
+        await apiCall('/api/admin/users/wallet', 'POST', { uid: uidNum, wallet: wallet });
+        await connectLive();
+        setMsg('UID #' + uidNum + ' ka BNB wallet D1 mein update ho gaya ✓', true);
       } catch (err) {
         setMsg(err.message, false);
       }
@@ -393,7 +429,7 @@
 
     function selectEditProg(name) {
       editProgName = name;
-      renderTab();
+      renderView();
     }
 
     async function saveProgramsConfig() {
@@ -422,28 +458,17 @@
         progObj[sz].rows = updatedRows.map(function (r) { return [r[0], r[1]]; });
       });
 
-      if (mode !== 'live') {
-        saveDemoData();
-        setMsg('Demo mode mein ' + editProgName + ' preview update hua. Live site update karne ke liye Connect Live D1 use karein.', true);
-        renderTab();
-        return;
-      }
-
       try {
         const res = await apiCall('/api/admin/programs', 'POST', { programs: cfg });
         data.programsConfig = res.programsConfig || cfg;
-        setMsg(editProgName + ' fees aur rules Cloudflare D1 par live save ho gaye ✅', true);
-        renderTab();
+        setMsg(editProgName + ' fees aur rules Cloudflare D1 par live save ho gaye ✓', true);
+        renderView();
       } catch (err) {
         setMsg(err.message, false);
       }
     }
 
     async function saveCryptoAddresses() {
-      if (mode !== 'live') {
-        setMsg('Wallet addresses sirf Cloudflare Worker + D1 ke through save hote hain — upar ADMIN_SECRET daal kar Connect Live D1 dabao.', false);
-        return;
-      }
       const usdtAddress = document.getElementById('walletUsdt') ? document.getElementById('walletUsdt').value.trim() : '';
       const usdcAddress = document.getElementById('walletUsdc') ? document.getElementById('walletUsdc').value.trim() : '';
       if (!usdtAddress && !usdcAddress) {
@@ -452,41 +477,70 @@
       }
       try {
         const res = await apiCall('/api/admin/crypto-addresses', 'POST', {
-          usdtAddress: data.addressLocks && data.addressLocks.USDT ? '' : usdtAddress,
-          usdcAddress: data.addressLocks && data.addressLocks.USDC ? '' : usdcAddress
+          usdtAddress: usdtAddress,
+          usdcAddress: usdcAddress
         });
         data.addresses = res.addresses || data.addresses;
-        data.addressLocks = res.addressLocks || data.addressLocks;
-        setMsg('Wallet addresses Cloudflare D1 mein safely save & lock ho gaye ✅', true);
-        renderTab();
+        setMsg('Crypto deposit addresses Cloudflare D1 mein update ho gaye ✓', true);
+        renderView();
       } catch (err) {
         setMsg(err.message, false);
       }
     }
 
-    function switchTab(tab, btn) {
-      currentTab = tab;
-      document.querySelectorAll('.adm-tab').forEach(function (b) { b.classList.remove('active'); });
-      if (btn) btn.classList.add('active');
-      renderTab();
-    }
+    function renderView() {
+      renderMenu();
+      const pageBar = document.getElementById('pageBar');
+      const pageTitle = document.getElementById('pageTitle');
+      const main = document.getElementById('mainContent');
 
-    function renderAll() {
-      document.getElementById('stUsers').textContent = data.users.length;
-      document.getElementById('stOrders').textContent = data.orders.filter(function (o) { return o.status === 'pending'; }).length;
-      document.getElementById('stAccs').textContent = data.accounts.filter(function (a) { return a.status === 'active'; }).length;
-      document.getElementById('stPays').textContent = data.payouts.filter(function (p) { return p.status === 'pending' || p.status === 'approved'; }).length;
-      renderTab();
-    }
+      const secMeta = SECTIONS.find(function (s) { return s.key === currentSection; }) || SECTIONS[0];
+      const isSubPage = currentSection !== 'overview';
+      pageBar.style.display = isSubPage ? 'flex' : 'none';
+      if (isSubPage) {
+        pageTitle.innerHTML = ICONS[secMeta.key] + '<span>' + secMeta.label + '</span>';
+      }
 
-    function renderTab() {
-      const el = document.getElementById('tabBody');
-      const demoBanner = mode === 'demo'
-        ? '<div class="adm-row" style="border-color:rgba(234,179,8,.45);background:rgba(234,179,8,.08)"><div class="small" style="color:#facc15;font-weight:700">⚠️ DEMO PREVIEW MODE (Sample Data Only)</div><div class="small" style="margin-top:4px">Yahan approve karne se sirf preview save hota hai — aapke asli Trader Dashboard ka order approve nahi hoga. Real payment approve karne ke liye upar <b>ADMIN_SECRET</b> daal kar <b>Connect Live D1</b> dabayein.</div></div>'
-        : '';
-      if (currentTab === 'orders') {
-        const autoNote = '<div class="adm-row small" style="padding:10px 14px">🕒 <b>Auto-Cleanup:</b> Orders D1 aur Admin Panel mein 3 din tak rehti hain, 3 din baad automatically hat jaati hain.</div>';
-        el.innerHTML = demoBanner + autoNote + (data.orders.length
+      if (!isConnected) {
+        main.innerHTML =
+          '<div class="adm-row" style="text-align:center;padding:24px 16px">' +
+          '  <div style="width:48px;height:48px;border-radius:14px;background:rgba(124,58,237,.2);color:#ccff00;display:inline-flex;align-items:center;justify-content:center;margin-bottom:10px">' + ICONS.wallets + '</div>' +
+          '  <div style="font-size:15px;font-weight:800;margin-bottom:6px">Live D1 Admin Access</div>' +
+          '  <div class="small">Data dekhne aur manage karne ke liye upar apna <b>ADMIN_SECRET</b> daal kar <b>Connect Live D1 →</b> par tap karein.</div>' +
+          '</div>';
+        return;
+      }
+
+      if (currentSection === 'overview') {
+        const pendingOrders = data.orders.filter(function (o) { return o.status === 'pending'; }).length;
+        const activeAccs = data.accounts.filter(function (a) { return a.status === 'active'; }).length;
+        const openPays = data.payouts.filter(function (p) { return p.status === 'pending' || p.status === 'approved'; }).length;
+
+        const statsHtml =
+          '<div class="adm-grid">' +
+          '  <div class="adm-stat"><div class="adm-stat-top"><span>TOTAL USERS</span>' + ICONS.users + '</div><b>' + data.users.length + '</b></div>' +
+          '  <div class="adm-stat"><div class="adm-stat-top"><span>PENDING ORDERS</span>' + ICONS.orders + '</div><b>' + pendingOrders + '</b></div>' +
+          '  <div class="adm-stat"><div class="adm-stat-top"><span>ACTIVE ACCOUNTS</span>' + ICONS.accounts + '</div><b>' + activeAccs + '</b></div>' +
+          '  <div class="adm-stat"><div class="adm-stat-top"><span>PAYOUT REQUESTS</span>' + ICONS.payouts + '</div><b>' + openPays + '</b></div>' +
+          '</div>';
+
+        const tilesHtml = SECTIONS.filter(function (s) { return s.key !== 'overview'; }).map(function (sec) {
+          const cnt = getSectionCount(sec.key);
+          return (
+            '<button type="button" class="adm-tile" onclick="openSection(\'' + sec.key + '\')">' +
+            '  <div class="adm-tile-top"><span class="adm-tile-ico">' + ICONS[sec.key] + '</span>' + (cnt !== '' ? '<span class="adm-menu-cnt">' + cnt + '</span>' : '<span class="adm-menu-cnt">Edit</span>') + '</div>' +
+            '  <div><div class="adm-tile-title">' + sec.label + '</div><div class="adm-tile-sub">' + sec.sub + '</div></div>' +
+            '</button>'
+          );
+        }).join('');
+
+        main.innerHTML = statsHtml + '<div class="adm-hub-grid">' + tilesHtml + '</div>';
+        return;
+      }
+
+      if (currentSection === 'orders') {
+        const autoNote = '<div class="adm-row small" style="padding:11px 14px">🕒 <b>Auto-Cleanup:</b> Orders D1 mein 3 din tak rehti hain, uske baad automatically hat jaati hain.</div>';
+        main.innerHTML = autoNote + (data.orders.length
           ? data.orders.map(function (o) {
               const uidLabel = o.user_uid ? ' • UID #' + esc(o.user_uid) : '';
               return (
@@ -495,7 +549,7 @@
                 '  <div class="small">' + esc(o.email) + '</div>' +
                 '  <div class="small" style="margin-top:4px">' + esc(o.prog) + ' $' + Number(o.amt).toLocaleString() + ' • ' + esc(o.platform) + ' • Paid: $' + esc(o.total_fee) + ' (' + esc(o.coin) + ' on ' + esc(o.network) + ')</div>' +
                 (o.status === 'pending'
-                  ? '<div class="adm-actions"><button type="button" class="adm-btn ok" onclick="approveOrder(' + Number(o.id) + ')">Approve &amp; Activate Account</button><button type="button" class="adm-btn no" onclick="rejectOrder(' + Number(o.id) + ')">Reject</button></div>'
+                  ? '<div class="adm-actions"><button type="button" class="adm-btn ok" onclick="approveOrder(' + Number(o.id) + ')">Approve &amp; Activate</button><button type="button" class="adm-btn no" onclick="rejectOrder(' + Number(o.id) + ')">Reject</button></div>'
                   : '') +
                 '</div>'
               );
@@ -504,18 +558,19 @@
         return;
       }
 
-      if (currentTab === 'users') {
+      if (currentSection === 'users') {
         const banBox =
           '<div class="adm-row">' +
           '  <div style="font-weight:700;font-size:14px;margin-bottom:8px">Ban / Unban Fraud User (by UID)</div>' +
           '  <input id="banUidInput" class="adm-inp" placeholder="User UID daalo (jaise 1000, 1001, 1002)">' +
           '  <input id="banReasonInput" class="adm-inp" placeholder="Ban reason (optional, e.g. Fraud / Rule Breach)">' +
           '  <div class="adm-actions" style="margin-top:2px">' +
-          '    <button type="button" class="adm-btn no" onclick="banUserAction(null, true)">Ban User by UID 🚫</button>' +
-          '    <button type="button" class="adm-btn ok" onclick="banUserAction(null, false)">Unban User ✓</button>' +
+          '    <button type="button" class="adm-btn no" onclick="banUserAction(null, true)">Ban User by UID</button>' +
+          '    <button type="button" class="adm-btn ok" onclick="banUserAction(null, false)">Unban User</button>' +
           '  </div>' +
           '</div>';
-        el.innerHTML = demoBanner + banBox + (data.users.length
+
+        main.innerHTML = banBox + (data.users.length
           ? data.users.map(function (u) {
               const uidNum = u.uid || (999 + Number(u.id || 1));
               const isBanned = Number(u.banned) === 1;
@@ -523,8 +578,14 @@
                 '<div class="adm-row">' +
                 '  <div class="adm-row-top"><b>' + esc(u.name) + '</b><div><span class="adm-badge approved">UID #' + esc(uidNum) + '</span> ' + (isBanned ? '<span class="adm-badge rejected">BANNED</span>' : '') + '</div></div>' +
                 '  <div class="small">' + esc(u.email) + ' • DOB: ' + esc(u.dob) + '</div>' +
-                (u.locked_wallet ? '<div class="small" style="word-break:break-all;margin-top:4px">🔒 Locked BNB Wallet: <b>' + esc(u.locked_wallet) + '</b></div>' : '') +
                 (isBanned && u.ban_reason ? '<div class="small" style="color:#f87171;margin-top:4px">Reason: ' + esc(u.ban_reason) + '</div>' : '') +
+                '  <div style="margin-top:10px">' +
+                '    <div class="small" style="font-weight:700;margin-bottom:4px">User BNB Wallet (Sirf Admin badal sakta hai)</div>' +
+                '    <div style="display:flex;gap:6px;align-items:center">' +
+                '      <input id="userWallet_' + Number(uidNum) + '" class="adm-inp" style="margin-bottom:0;font-size:12px" placeholder="0x... BNB address" value="' + esc(u.locked_wallet || '') + '">' +
+                '      <button type="button" class="adm-btn pri" onclick="adminUpdateUserWallet(' + Number(uidNum) + ')">Save</button>' +
+                '    </div>' +
+                '  </div>' +
                 '  <div class="adm-actions">' +
                 (isBanned
                   ? '<button type="button" class="adm-btn ok" onclick="banUserAction(' + Number(uidNum) + ', false)">Unban UID #' + Number(uidNum) + '</button>'
@@ -537,9 +598,9 @@
         return;
       }
 
-      if (currentTab === 'billing') {
+      if (currentSection === 'billing') {
         const list = data.billingDetails || [];
-        el.innerHTML = demoBanner + (list.length
+        main.innerHTML = list.length
           ? list.map(function (b) {
               const uidBadge = b.user_uid ? 'UID #' + esc(b.user_uid) : 'Guest Checkout';
               const addrLine = [b.street, b.apt, b.city, b.region, b.postal, b.country].filter(Boolean).join(', ');
@@ -552,12 +613,12 @@
                 '</div>'
               );
             }).join('')
-          : '<div class="adm-row small">Abhi koi billing details save nahi hui hain. Pay with Crypto mein billing details bharne par yahan D1 se live dikhegi.</div>');
+          : '<div class="adm-row small">Abhi koi billing details save nahi hui hain.</div>';
         return;
       }
 
-      if (currentTab === 'accounts') {
-        el.innerHTML = demoBanner + (data.accounts.length
+      if (currentSection === 'accounts') {
+        main.innerHTML = data.accounts.length
           ? data.accounts.map(function (a) {
               const uidText = a.user_uid ? ' • UID #' + esc(a.user_uid) : '';
               return (
@@ -568,13 +629,13 @@
                 '</div>'
               );
             }).join('')
-          : '<div class="adm-row small">Koi active funded account nahi hai. Order approve karne par yahan dikhega.</div>');
+          : '<div class="adm-row small">Koi active funded account nahi hai.</div>';
         return;
       }
 
-      if (currentTab === 'payouts') {
-        const autoPayNote = '<div class="adm-row small" style="padding:10px 14px">🕒 <b>Auto-Cleanup:</b> Payout requests D1 aur Admin Panel mein 3 din tak rehti hain, 3 din baad automatically hat jaati hain.</div>';
-        el.innerHTML = demoBanner + autoPayNote + (data.payouts.length
+      if (currentSection === 'payouts') {
+        const autoPayNote = '<div class="adm-row small" style="padding:11px 14px">🕒 <b>Auto-Cleanup:</b> Payout requests D1 mein 3 din tak rehti hain, uske baad automatically hat jaati hain.</div>';
+        main.innerHTML = autoPayNote + (data.payouts.length
           ? data.payouts.map(function (p) {
               const recName = p.recipient_name || p.trader_name || 'Trader';
               const uidTag = p.user_uid ? ' • UID #' + esc(p.user_uid) : '';
@@ -607,7 +668,7 @@
         return;
       }
 
-      if (currentTab === 'programs') {
+      if (currentSection === 'programs') {
         const cfg = data.programsConfig || cloneDefaultPrograms();
         const progObj = cfg[editProgName] || cfg['Instant'];
         const sizes = ['5000', '10000', '25000', '50000', '100000'];
@@ -630,8 +691,7 @@
             '</div>'
           );
         }).join('');
-        el.innerHTML =
-          demoBanner +
+        main.innerHTML =
           '<div class="adm-row">' +
           '  <div style="font-weight:700;font-size:14px;margin-bottom:8px">Edit Program Fees &amp; Rules (Live D1)</div>' +
           '  <div class="adm-actions" style="margin-top:0;margin-bottom:12px">' + progTabs + '</div>' +
@@ -644,29 +704,17 @@
         return;
       }
 
-      if (currentTab === 'wallets') {
-        if (mode !== 'live') {
-          el.innerHTML =
-            '<div class="adm-row" style="border-color:rgba(234,179,8,.45);background:rgba(234,179,8,.08)">' +
-            '  <div class="small" style="color:#facc15;font-weight:700">🔒 Worker + D1 Required</div>' +
-            '  <div class="small" style="margin-top:6px">Security ke liye crypto wallet addresses sirf Cloudflare Worker aur D1 ke through hi load aur lock hote hain (is file mein koi address store nahi hai). Upar <b>ADMIN_SECRET</b> daal kar <b>Connect Live D1</b> dabayein.</div>' +
-            '</div>';
-          return;
-        }
+      if (currentSection === 'wallets') {
         const addrs = data.addresses || { USDT: '', USDC: '' };
-        const locks = data.addressLocks || { USDT: false, USDC: false };
-        const bothLocked = !!(locks.USDT && locks.USDC);
-        el.innerHTML =
+        main.innerHTML =
           '<div class="adm-row">' +
           '  <div style="font-weight:700;font-size:14px;margin-bottom:6px">Crypto Deposit Addresses (BNB Chain)</div>' +
-          '  <div class="small" style="margin-bottom:12px">Ek baar address save karne ke baad woh Cloudflare D1 mein permanent lock ho jata hai taaki koi baad mein badal na sake.</div>' +
-          '  <div class="adm-row-top"><span class="small" style="font-weight:700">USDT (BNB Chain / BEP20)</span>' + (locks.USDT ? '<span class="adm-badge approved">🔒 Locked in D1</span>' : '<span class="adm-badge pending">Not Set</span>') + '</div>' +
-          '  <input id="walletUsdt" class="adm-inp" placeholder="0x... USDT BNB Chain wallet address" value="' + esc(addrs.USDT) + '"' + (locks.USDT ? ' readonly style="opacity:.75;cursor:not-allowed"' : '') + '>' +
-          '  <div class="adm-row-top"><span class="small" style="font-weight:700">USDC (BNB Chain / BEP20)</span>' + (locks.USDC ? '<span class="adm-badge approved">🔒 Locked in D1</span>' : '<span class="adm-badge pending">Not Set</span>') + '</div>' +
-          '  <input id="walletUsdc" class="adm-inp" placeholder="0x... USDC BNB Chain wallet address" value="' + esc(addrs.USDC) + '"' + (locks.USDC ? ' readonly style="opacity:.75;cursor:not-allowed"' : '') + '>' +
-          (bothLocked
-            ? '<div class="small" style="color:#22c55e;font-weight:700">✅ Dono addresses Cloudflare D1 mein safely locked hain.</div>'
-            : '<button type="button" class="adm-btn pri" onclick="saveCryptoAddresses()">Save &amp; Lock Addresses in D1 →</button>') +
+          '  <div class="small" style="margin-bottom:12px">Sirf Admin (ADMIN_SECRET) yahan se BNB Chain deposit addresses set ya change kar sakta hai — koi user ise change nahi kar sakta.</div>' +
+          '  <div class="adm-row-top"><span class="small" style="font-weight:700">USDT (BNB Chain / BEP20)</span>' + (addrs.USDT ? '<span class="adm-badge paid">Active</span>' : '<span class="adm-badge pending">Not Set</span>') + '</div>' +
+          '  <input id="walletUsdt" class="adm-inp" placeholder="0x... USDT BNB Chain wallet address" value="' + esc(addrs.USDT) + '">' +
+          '  <div class="adm-row-top"><span class="small" style="font-weight:700">USDC (BNB Chain / BEP20)</span>' + (addrs.USDC ? '<span class="adm-badge paid">Active</span>' : '<span class="adm-badge pending">Not Set</span>') + '</div>' +
+          '  <input id="walletUsdc" class="adm-inp" placeholder="0x... USDC BNB Chain wallet address" value="' + esc(addrs.USDC) + '">' +
+          '  <button type="button" class="adm-btn pri" style="width:100%;padding:12px" onclick="saveCryptoAddresses()">Save / Update Addresses in D1 →</button>' +
           '</div>';
         return;
       }
@@ -675,8 +723,7 @@
         const uidNum = u.uid || (999 + Number(u.id || 1));
         return '<option value="' + esc(u.email) + '">UID #' + esc(uidNum) + ' • ' + esc(u.name) + ' (' + esc(u.email) + ')</option>';
       }).join('');
-      el.innerHTML =
-        demoBanner +
+      main.innerHTML =
         '<div class="adm-row">' +
         '  <div style="font-weight:700;font-size:14px;margin-bottom:10px">Send Certificate to Trader</div>' +
         '  <datalist id="certUsersList">' + userOpts + '</datalist>' +
@@ -685,14 +732,14 @@
         '  <input id="certTitle" class="adm-inp" value="Funded Trader Certificate" placeholder="Certificate Title">' +
         '  <select id="certProg" class="adm-inp"><option>Instant</option><option>One-Step</option><option>Two-Step</option></select>' +
         '  <input id="certAmt" class="adm-inp" type="number" placeholder="Payout / Account Amount ($)">' +
-        '  <button type="button" class="adm-btn pri" onclick="issueCertificate()">Send Certificate to Trader →</button>' +
+        '  <button type="button" class="adm-btn pri" style="width:100%;padding:12px" onclick="issueCertificate()">Send Certificate to Trader →</button>' +
         '</div>' +
         (data.certificates.length
           ? data.certificates.map(function (c) {
               const uidTag = c.user_uid ? 'UID #' + esc(c.user_uid) + ' • ' : '';
               return (
                 '<div class="adm-row">' +
-                '  <div class="adm-row-top"><b>📜 ' + esc(c.title) + '</b><span class="adm-badge approved">' + esc(c.prog) + '</span></div>' +
+                '  <div class="adm-row-top"><b>' + esc(c.title) + '</b><span class="adm-badge approved">' + esc(c.prog) + '</span></div>' +
                 '  <div class="small">' + uidTag + esc(c.trader_email || '') + ' • $' + Number(c.amount || 0).toLocaleString() + '</div>' +
                 '</div>'
               );
@@ -700,10 +747,18 @@
           : '');
     }
 
+    document.addEventListener('click', function (e) {
+      const m = document.getElementById('admMenu');
+      if (m && m.classList.contains('open') && !m.contains(e.target) && !e.target.closest('.menu-btn')) {
+        m.classList.remove('open');
+      }
+    });
+
     (function init() {
       const defaultUrl = 'https://fundednest.fundednestsupport.workers.dev';
       let savedKey = '';
       try {
+        localStorage.removeItem('fn-admin-demo-v1');
         const isLight = localStorage.getItem('fn-theme') === 'light';
         if (isLight) document.body.classList.add('light');
         renderThemeIcon(isLight);
@@ -712,10 +767,9 @@
         document.getElementById('apiUrl').value = savedUrl;
         if (savedKey) document.getElementById('adminKey').value = savedKey;
       } catch (e) {}
+      renderView();
       if (savedKey) {
         connectLive();
-      } else {
-        loadDemo(false);
       }
     })();
   </script>

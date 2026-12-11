@@ -778,35 +778,38 @@ export default {
           return json({ ok: true, uid: formatUid(targetUser.id), banned: banFlag === 1 });
         }
 
+        if (path === '/api/admin/users/wallet' && method === 'POST') {
+          const body = await readJson(request);
+          if (!body) return json({ ok: false, error: 'Invalid JSON' }, 400);
+          const uidNum = Number(String(body.uid || '').replace(/[^0-9]/g, ''));
+          const dbId = uidNum >= 1000 ? uidNum - 999 : uidNum;
+          const wallet = String(body.wallet || '').trim();
+          if (!(dbId > 0)) return json({ ok: false, error: 'Sahi User UID daalo.' }, 400);
+          if (wallet && (wallet.length < 20 || wallet.length > 128 || /\s/.test(wallet))) {
+            return json({ ok: false, error: 'Sahi BNB Chain (BEP20) wallet address daalo.' }, 400);
+          }
+          const user = await env.DB.prepare('SELECT id FROM users WHERE id = ?').bind(dbId).first();
+          if (!user) return json({ ok: false, error: 'Is UID ka user nahi mila.' }, 404);
+          await env.DB.prepare('UPDATE users SET locked_wallet = ? WHERE id = ?')
+            .bind(wallet, user.id)
+            .run();
+          return json({ ok: true, uid: formatUid(user.id), lockedWallet: wallet });
+        }
+
         if (path === '/api/admin/crypto-addresses' && method === 'POST') {
           const body = await readJson(request);
           if (!body) return json({ ok: false, error: 'Invalid JSON body' }, 400);
 
           const nextUsdt = String(body.usdtAddress || '').trim();
           const nextUsdc = String(body.usdcAddress || '').trim();
-          const current = await getCryptoAddresses(env);
+          const isValidWallet = (addr) => addr.length >= 20 && addr.length <= 128 && !/\s/.test(addr);
 
-          if (current.USDT && nextUsdt && nextUsdt !== current.USDT) {
-            return json({
-              ok: false,
-              error: 'USDT (BNB Chain) address pehle se D1 mein locked hai — security ke liye badla nahi ja sakta.'
-            }, 403);
-          }
-          if (current.USDC && nextUsdc && nextUsdc !== current.USDC) {
-            return json({
-              ok: false,
-              error: 'USDC (BNB Chain) address pehle se D1 mein locked hai — security ke liye badla nahi ja sakta.'
-            }, 403);
-          }
-
-          if (!current.USDT && !nextUsdt && !current.USDC && !nextUsdc) {
+          if (!nextUsdt && !nextUsdc) {
             return json({ ok: false, error: 'Kam se kam ek valid wallet address daalo.' }, 400);
           }
 
-          const isValidWallet = (addr) => addr.length >= 20 && addr.length <= 128 && !/\s/.test(addr);
           const now = Date.now();
-
-          if (!current.USDT && nextUsdt) {
+          if (nextUsdt) {
             if (!isValidWallet(nextUsdt)) {
               return json({ ok: false, error: 'Sahi USDT (BNB Chain) wallet address daalo.' }, 400);
             }
@@ -817,7 +820,7 @@ export default {
               .run();
           }
 
-          if (!current.USDC && nextUsdc) {
+          if (nextUsdc) {
             if (!isValidWallet(nextUsdc)) {
               return json({ ok: false, error: 'Sahi USDC (BNB Chain) wallet address daalo.' }, 400);
             }
