@@ -707,7 +707,7 @@ export default {
       // ===== ADMIN API (Protected by ADMIN_SECRET) =====
       if (path.startsWith('/api/admin')) {
         if (!env.ADMIN_SECRET) {
-          return json({ ok: false, error: 'ADMIN_SECRET is not set on the Worker.' }, 500);
+          return json({ ok: false, error: 'Worker mein ADMIN_SECRET set nahi hai.' }, 500);
         }
         if (!isAdmin(request, env)) {
           return json({ ok: false, error: 'Invalid Admin Secret Key.' }, 401);
@@ -837,7 +837,7 @@ export default {
           }
 
           if (!targetUser) {
-            return json({ ok: false, error: 'No user found with this UID.' }, 404);
+            return json({ ok: false, error: 'Is UID se koi user nahi mila.' }, 404);
           }
 
           await env.DB.prepare('UPDATE users SET banned = ?, ban_reason = ? WHERE id = ?')
@@ -855,12 +855,12 @@ export default {
           const uidNum = Number(String(body.uid || '').replace(/[^0-9]/g, ''));
           const dbId = uidNum >= 1000 ? uidNum - 999 : uidNum;
           const wallet = String(body.wallet || '').trim();
-          if (!(dbId > 0)) return json({ ok: false, error: 'Please enter a valid User UID.' }, 400);
+          if (!(dbId > 0)) return json({ ok: false, error: 'Sahi User UID daalo.' }, 400);
           if (wallet && (wallet.length < 20 || wallet.length > 128 || /\s/.test(wallet))) {
-            return json({ ok: false, error: 'Please enter a valid BNB Chain (BEP20) wallet address.' }, 400);
+            return json({ ok: false, error: 'Sahi BNB Chain (BEP20) wallet address daalo.' }, 400);
           }
           const user = await env.DB.prepare('SELECT id FROM users WHERE id = ?').bind(dbId).first();
-          if (!user) return json({ ok: false, error: 'No user found for this UID.' }, 404);
+          if (!user) return json({ ok: false, error: 'Is UID ka user nahi mila.' }, 404);
           await env.DB.prepare('UPDATE users SET locked_wallet = ? WHERE id = ?')
             .bind(wallet, user.id)
             .run();
@@ -876,13 +876,13 @@ export default {
           const isValidWallet = (addr) => addr.length >= 20 && addr.length <= 128 && !/\s/.test(addr);
 
           if (!nextUsdt && !nextUsdc) {
-            return json({ ok: false, error: 'Please enter at least one valid wallet address.' }, 400);
+            return json({ ok: false, error: 'Kam se kam ek valid wallet address daalo.' }, 400);
           }
 
           const now = Date.now();
           if (nextUsdt) {
             if (!isValidWallet(nextUsdt)) {
-              return json({ ok: false, error: 'Please enter a valid USDT (BNB Chain) wallet address.' }, 400);
+              return json({ ok: false, error: 'Sahi USDT (BNB Chain) wallet address daalo.' }, 400);
             }
             await env.DB.prepare(
               'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at'
@@ -893,7 +893,7 @@ export default {
 
           if (nextUsdc) {
             if (!isValidWallet(nextUsdc)) {
-              return json({ ok: false, error: 'Please enter a valid USDC (BNB Chain) wallet address.' }, 400);
+              return json({ ok: false, error: 'Sahi USDC (BNB Chain) wallet address daalo.' }, 400);
             }
             await env.DB.prepare(
               'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at'
@@ -979,7 +979,7 @@ export default {
           if (!body) return json({ ok: false, error: 'Invalid JSON' }, 400);
           const email = String(body.email || '').trim().toLowerCase();
           const user = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
-          if (!user) return json({ ok: false, error: 'Trader email not found.' }, 404);
+          if (!user) return json({ ok: false, error: 'Trader email nahi mila.' }, 404);
           await env.DB.prepare(
             'INSERT INTO certificates (user_id, title, prog, amount, issued_at) VALUES (?, ?, ?, ?, ?)'
           )
